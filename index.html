@@ -47,6 +47,31 @@
   padding-inline: 8px;
 }
 .profit-summary .data-table th{font-size:13px}.profit-summary .panel-header .small,.profit-summary .table-caption{font-size:13px}.profit-summary .data-table td.profit-net{font-weight:650}.profit-summary .data-table td.profit-gain{color:#365e42}.profit-summary .data-table td.profit-loss{color:#9a543f}.profit-summary .data-table tr.profit-selected td{background:#edf2e8}.profit-summary .pill{font-size:11px}.profit-summary .table-wrap:focus-visible{outline:2px solid #7e9b66;outline-offset:3px}
+.channel-funnel-section { padding: 17px 16px; }
+.channel-funnel-section .analysis-section-head { margin-bottom: 10px; }
+.channel-funnel-section .scroll-hint { margin-bottom: 7px; }
+.channel-funnel-section .analysis-scroll { max-height: min(64dvh, 620px); }
+.channel-funnel-section .funnel-table { min-width: 930px; }
+.channel-funnel-section .entity-link { min-height: 22px; }
+.channel-funnel-section .funnel-table th,
+.channel-funnel-section .funnel-table td { padding: 7px 6px; }
+.channel-funnel-section .funnel-table thead tr:first-child th { padding-block: 6px; }
+.channel-funnel-section .funnel-table tr > :first-child { padding-inline: 10px; }
+.channel-funnel-section .funnel-table thead tr:nth-child(2) > :first-child { padding-inline: 6px; }
+.channel-funnel-section .funnel-table thead { position: sticky; top: 0; z-index: 3; }
+.channel-funnel-section .funnel-table tfoot { position: sticky; bottom: 0; z-index: 2; }
+.channel-funnel-section .funnel-table tfoot th,
+.channel-funnel-section .funnel-table tfoot td { background: #eef2e6; border-top: 1px solid #dce3d4; }
+.channel-funnel-section .funnel-table thead tr:first-child > :nth-child(n+3),
+.channel-funnel-section .funnel-table thead tr:nth-child(2) > :is(:nth-child(1), :nth-child(7), :nth-child(13)),
+.channel-funnel-section .funnel-table tr > td:is(:nth-child(3), :nth-child(9), :nth-child(15)) {
+  border-left: 1px solid #e1e6db;
+}
+@media (max-width: 720px) {
+  .channel-funnel-section { padding: 14px 10px; }
+  .channel-funnel-section .analysis-scroll { max-height: 55dvh; }
+  .channel-funnel-section .entity-link { min-height: 32px; }
+}
 </style>
 </head>
 <body>
@@ -152,7 +177,7 @@ function staffRanks(rows,f){const names=f.staff?[f.staff]:STAFF,items=group(rows
 function channelRanks(rows,f){const names=f.org?[f.org]:ORGS,items=group(rows,'org',names).filter(r=>r.arr>0).sort((a,b)=>b.arr-a.arr),total=sum(rows).arr;return'<section class="panel">'+panelHead('04 / 渠道结构','渠道到诊分布','到诊贡献占所选范围的比重','<button class="text-button" type="button" data-go="channel">全部渠道 '+icon('diagonal')+'</button>')+(items.length?items.slice(0,6).map((r,i)=>'<button type="button" class="channel-row" data-select-org="'+esc(r.name)+'" aria-label="查看'+esc(r.name)+'渠道表现"><span class="channel-index">'+String(i+1).padStart(2,'0')+'</span><span><span class="channel-name">'+esc(r.name)+'</span>'+progress(r.arr,total)+'</span><span class="channel-share">'+(total?r.arr/total*100:0).toFixed(0)+'%</span><span class="channel-value">'+fmt(r.arr)+'</span></button>').join(''):'<div class="empty">所选范围暂无到诊</div>')+'<div class="panel-foot"><span>'+names.length+' 个渠道中，'+items.length+' 个有到诊</span><span>合计 '+fmt(total)+'</span></div></section>'}
 function cohort(s){return'<section class="panel cohort-panel">'+panelHead('05 / 预约履约','约定之后，实际到了多少','', '<span class="cohort-badge">同一约诊队列</span>')+'<div class="cohort-stats"><div class="cohort-stat"><div class="number">'+fmt(s.due)+'</div><small>应到人数</small></div><span class="cohort-arrow">→</span><div class="cohort-stat"><div class="number">'+fmt(s.due_arr)+'</div><small>队列已到</small></div><span class="cohort-arrow">→</span><div class="cohort-stat"><div class="number">'+rate(s.due_arr,s.due)+'</div><small>队列履约</small></div></div><p class="cohort-note">按所选约诊日期取同一批记录，状态累计至数据更新时。采用人头计数，与上方到诊发生量及历史业绩折算分别展示。</p></section>'}
 function watch(f){if(f.staff||f.org||f.end!==latest())return'';const ld=latest(),days=[...new Set(validRows().filter(r=>r.date<=ld&&['val','push','book','arr'].some(k=>r[k])).map(r=>r.date))].sort().reverse().slice(0,3),notes=[];if(days.length===3)STAFF.forEach(st=>{const own=validRows().filter(r=>r.staff===st),month=sum(own.filter(r=>r.date.startsWith(ld.slice(0,7))));if(days.every(d=>sum(own.filter(r=>r.date===d)).val===0))notes.push(st+'连续3个数据日有效为0');if(month.arr>0&&days.every(d=>sum(own.filter(r=>r.date===d)).arr===0))notes.push(st+'连续3个数据日到诊为0')});return'<section class="panel watch-panel">'+panelHead('06 / 持续观察','值得留意的变化')+(notes.length?notes.map(n=>'<p class="watch-item">'+icon('warning')+'<span>'+esc(n)+'</span></p>').join(''):'<p class="watch-item">当前未触发连续3个数据日挂零提醒。</p>')+'<p class="watch-scope">全团队 · 截至 '+ld+' · 沿用现有提醒规则</p></section>'}
-function metricPicker(){return'<label class="metric-select"><span>查看指标</span><select id="metric" aria-label="查看指标">'+[['arr','到诊'],['book','预约'],['val','有效线索'],['push','推出转潜']].map(([k,n])=>'<option value="'+k+'" '+(metric===k?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'}
+function metricPicker(label='查看指标'){return'<label class="metric-select"><span>'+label+'</span><select id="metric" aria-label="'+label+'">'+[['arr','到诊'],['book','预约'],['val','有效线索'],['push','推出转潜']].map(([k,n])=>'<option value="'+k+'" '+(metric===k?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'}
 const COLS=[['val','有效'],['push_local','本点转潜'],['push','推出转潜'],['book','预约'],['arr','到诊'],['cv','总转化']];
 const RATIO_NOTE='各项按各自事件日期统计；当期到诊÷有效是发生量之比，不表示同一批新线索的最终转化。到诊保留历史业绩折算。';
 
@@ -216,9 +241,9 @@ function observation(s,base){
 function summaryTable(rows,f,isStaff){
  const key=isStaff?'staff':'org',names=isStaff?(f.staff?[f.staff]:STAFF):(f.org?[f.org]:ORGS),items=analysisGroups(rows,key,names),total=analysisSum(rows);
  const baseRows=scopedRows({...f,...(isStaff?{staff:''}:{org:''})}),base=analysisSum(baseRows);
- function cells(r,isTotal=false){const o=observation(r,base);return '<td>'+fmt(r.val)+'</td><td>'+fmt(r.push)+'</td><td class="ratio-cell">'+rate(r.push,r.val)+'</td><td>'+fmt(r.book)+'</td><td class="ratio-cell" title="沿用旧版：预约合计÷推出转潜；本点预约也包含在分子中，请结合下方分链表阅读">'+rate(r.book,r.push)+'</td><td class="primary-cell">'+fmt(r.arr)+'</td><td class="ratio-cell">'+rate(r.arr,r.book)+'</td><td class="ratio-cell">'+rate(r.arr,r.val)+'</td><td>'+(total.arr?rate(r.arr,total.arr):'—')+'</td><td>'+(isTotal?'—':'<span class="observation '+o.state+'" title="'+esc(o.detail)+'">'+esc(o.text)+'</span>')+'</td>'}
+ function cells(r,isTotal=false){const o=observation(r,base);return '<td>'+fmt(r.val)+'</td><td>'+fmt(r.push)+'</td><td class="ratio-cell">'+rate(r.push,r.val)+'</td><td>'+fmt(r.book)+'</td><td class="ratio-cell" title="沿用旧版：预约合计÷推出转潜；本点预约也包含在分子中，请结合'+(isStaff?'下方':'上方')+'分链表阅读">'+rate(r.book,r.push)+'</td><td class="primary-cell">'+fmt(r.arr)+'</td><td class="ratio-cell">'+rate(r.arr,r.book)+'</td><td class="ratio-cell">'+rate(r.arr,r.val)+'</td><td>'+(total.arr?rate(r.arr,total.arr):'—')+'</td><td>'+(isTotal?'—':'<span class="observation '+o.state+'" title="'+esc(o.detail)+'">'+esc(o.text)+'</span>')+'</td>'}
  const h='<table class="analysis-table summary-table" data-analysis="performance"><thead><tr>'+['对象','有效','推出转潜','推出/有效','预约合计','预约/推出¹','到诊合计','到诊/预约','总转化','到诊占比','待观察环节'].map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>'+items.map(r=>'<tr><th scope="row">'+nameButton(r.name,isStaff?'staff':'channel')+'</th>'+cells(r)+'</tr>').join('')+'</tbody><tfoot><tr><th scope="row">合计</th>'+cells(total,true)+'</tr></tfoot></table>';
- return scrollTable(h,'完整绩效与期间比率')+'<p class="analysis-formulas">¹ 沿用旧版预约合计÷推出转潜，包含本点预约；分析具体链路请看下方分链表。到诊占比＝个人或渠道到诊÷当前范围到诊。待观察基准：同期、同'+(isStaff?'渠道的全部客服':'客服的全部渠道')+'。</p><p class="table-caption">'+ANALYSIS_NOTE+'</p>';
+ return scrollTable(h,'完整绩效与期间比率')+'<p class="analysis-formulas">¹ 沿用旧版预约合计÷推出转潜，包含本点预约；分析具体链路请看'+(isStaff?'下方':'上方')+'分链表。到诊占比＝个人或渠道到诊÷当前范围到诊。待观察基准：同期、同'+(isStaff?'渠道的全部客服':'客服的全部渠道')+'。</p><p class="table-caption">'+ANALYSIS_NOTE+'</p>';
 }
 function analysisInsights(rows,f,isStaff){
  const items=analysisGroups(rows,isStaff?'staff':'org',isStaff?(f.staff?[f.staff]:STAFF):(f.org?[f.org]:ORGS)),total=analysisSum(rows),base=analysisSum(scopedRows({...f,...(isStaff?{staff:''}:{org:''})}));
@@ -236,7 +261,11 @@ function cohortAnalysis(rows){
 function performancePage(rows,f,isStaff){
  const names=isStaff?(f.staff?[f.staff]:STAFF):(f.org?[f.org]:ORGS),items=analysisGroups(rows,isStaff?'staff':'org',names),total=analysisSum(rows);
  const cards=isStaff?'<div class="mini-people analysis-people">'+items.map(r=>'<button type="button" class="person-card" data-entity-type="staff" data-entity="'+esc(r.name)+'" aria-label="查看'+esc(r.name)+'的完整漏斗"><div class="person-card-name"><span>'+esc(r.name)+'</span><span aria-hidden="true">↗</span></div><b class="number">'+fmt(r[metric])+'</b><p>'+LABELS[metric]+' · 到诊贡献 '+(total.arr?rate(r.arr,total.arr):'—')+'</p><small>有效 '+fmt(r.val)+' · 预约 '+fmt(r.book)+' · 到诊 '+fmt(r.arr)+'</small></button>').join('')+'</div>':'';
- return'<div class="analysis-stack"><section class="panel analysis-section"><div class="panel-header"><div><p class="panel-number">'+(isStaff?'客服':'渠道')+' / 完整绩效</p><h2>'+LABELS[metric]+'表现</h2><p class="small">'+items.length+' 个'+(isStaff?'客服':'渠道')+' · 按所选指标排序 · 点击名称查看完整漏斗</p></div>'+metricPicker()+'</div>'+cards+summaryTable(rows,f,isStaff)+'</section>'+analysisInsights(rows,f,isStaff)+'<section class="panel analysis-section"><div class="analysis-section-head"><div><p class="panel-number">完整漏斗 / 本点与推出</p><h2>'+(isStaff?'各客服':'各渠道')+'分链明细</h2></div><span class="analysis-tag">全部字段</span></div>'+funnelTable(rows,isStaff?'staff':'org',names)+'<p class="table-caption">'+ANALYSIS_NOTE+'</p></section><section class="panel analysis-section"><div class="analysis-section-head"><div><p class="panel-number">预约队列 / 独立口径</p><h2>同一批预约，实际履约多少</h2></div><span class="analysis-tag">人头计数</span></div>'+cohortAnalysis(rows)+'</section></div>';
+ const summary='<section class="panel analysis-section"><div class="panel-header"><div><p class="panel-number">'+(isStaff?'客服':'渠道')+' / 完整绩效</p><h2>'+LABELS[metric]+'表现</h2><p class="small">'+items.length+' 个'+(isStaff?'客服':'渠道')+' · 按所选指标排序 · 点击名称查看完整漏斗</p></div>'+(isStaff?metricPicker():'')+'</div>'+cards+summaryTable(rows,f,isStaff)+'</section>';
+ const detail='<section class="panel analysis-section'+(isStaff?'':' channel-funnel-section')+'"><div class="analysis-section-head"><div><p class="panel-number">完整漏斗 / 本点与推出</p><h2>'+(isStaff?'各客服':'各渠道')+'分链明细</h2></div>'+(isStaff?'<span class="analysis-tag">全部字段</span>':metricPicker('排序指标'))+'</div>'+funnelTable(rows,isStaff?'staff':'org',names)+'<p class="table-caption">'+ANALYSIS_NOTE+'</p></section>';
+ const cohort='<section class="panel analysis-section"><div class="analysis-section-head"><div><p class="panel-number">预约队列 / 独立口径</p><h2>同一批预约，实际履约多少</h2></div><span class="analysis-tag">人头计数</span></div>'+cohortAnalysis(rows)+'</section>';
+ const insights=analysisInsights(rows,f,isStaff);
+ return '<div class="analysis-stack">'+(isStaff?summary+insights+detail:detail+summary+insights)+cohort+'</div>';
 }
 function analysisTabs(items,current,attribute){return'<div class="analysis-tabs" role="group" aria-label="明细视角">'+items.map(([id,label])=>'<button type="button" '+attribute+'="'+id+'" aria-pressed="'+(id===current)+'" class="'+(id===current?'active':'')+'">'+label+'</button>').join('')+'</div>'}
 function openMetric(k,date=null){analysisDialog={mode:'metric',key:k,tab:'channel',f:{...selection(),...(date?{start:date,end:date}:{})}};renderAnalysisDialog()}
