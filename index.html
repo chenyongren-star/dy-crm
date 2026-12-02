@@ -50,27 +50,29 @@
 .channel-funnel-section { padding: 17px 16px; }
 .channel-funnel-section .analysis-section-head { margin-bottom: 10px; }
 .channel-funnel-section .scroll-hint { margin-bottom: 7px; }
-.channel-funnel-section .analysis-scroll { max-height: min(64dvh, 620px); }
-.channel-funnel-section .funnel-table { min-width: 930px; }
-.channel-funnel-section .entity-link { min-height: 22px; }
-.channel-funnel-section .funnel-table th,
-.channel-funnel-section .funnel-table td { padding: 7px 6px; }
-.channel-funnel-section .funnel-table thead tr:first-child th { padding-block: 6px; }
-.channel-funnel-section .funnel-table tr > :first-child { padding-inline: 10px; }
-.channel-funnel-section .funnel-table thead tr:nth-child(2) > :first-child { padding-inline: 6px; }
-.channel-funnel-section .funnel-table thead { position: sticky; top: 0; z-index: 3; }
-.channel-funnel-section .funnel-table tfoot { position: sticky; bottom: 0; z-index: 2; }
-.channel-funnel-section .funnel-table tfoot th,
-.channel-funnel-section .funnel-table tfoot td { background: #eef2e6; border-top: 1px solid #dce3d4; }
-.channel-funnel-section .funnel-table thead tr:first-child > :nth-child(n+3),
-.channel-funnel-section .funnel-table thead tr:nth-child(2) > :is(:nth-child(1), :nth-child(7), :nth-child(13)),
-.channel-funnel-section .funnel-table tr > td:is(:nth-child(3), :nth-child(9), :nth-child(15)) {
+:is(.channel-funnel-section, .analysis-dialog) .analysis-scroll { max-height: min(64dvh, 620px); }
+.analysis-dialog .analysis-scroll { max-height: min(54dvh, 560px); }
+:is(.channel-funnel-section, .analysis-dialog) .funnel-table { min-width: 930px; }
+:is(.channel-funnel-section, .analysis-dialog) .entity-link { min-height: 22px; }
+:is(.channel-funnel-section, .analysis-dialog) .funnel-table th,
+:is(.channel-funnel-section, .analysis-dialog) .funnel-table td { padding: 7px 6px; }
+:is(.channel-funnel-section, .analysis-dialog) .funnel-table thead tr:first-child th { padding-block: 6px; }
+:is(.channel-funnel-section, .analysis-dialog) .funnel-table tr > :first-child { padding-inline: 10px; }
+:is(.channel-funnel-section, .analysis-dialog) .funnel-table thead tr:nth-child(2) > :first-child { padding-inline: 6px; }
+:is(.channel-funnel-section, .analysis-dialog) .funnel-table thead { position: sticky; top: 0; z-index: 3; }
+:is(.channel-funnel-section, .analysis-dialog) .funnel-table tfoot { position: sticky; bottom: 0; z-index: 2; }
+:is(.channel-funnel-section, .analysis-dialog) .funnel-table tfoot th,
+:is(.channel-funnel-section, .analysis-dialog) .funnel-table tfoot td { background: #eef2e6; border-top: 1px solid #dce3d4; }
+:is(.channel-funnel-section, .analysis-dialog) .funnel-table thead tr:first-child > :nth-child(n+3),
+:is(.channel-funnel-section, .analysis-dialog) .funnel-table thead tr:nth-child(2) > :is(:nth-child(1), :nth-child(7), :nth-child(13)),
+:is(.channel-funnel-section, .analysis-dialog) .funnel-table tr > td:is(:nth-child(3), :nth-child(9), :nth-child(15)) {
   border-left: 1px solid #e1e6db;
 }
 @media (max-width: 720px) {
   .channel-funnel-section { padding: 14px 10px; }
-  .channel-funnel-section .analysis-scroll { max-height: 55dvh; }
-  .channel-funnel-section .entity-link { min-height: 32px; }
+  :is(.channel-funnel-section, .analysis-dialog) .analysis-scroll { max-height: 55dvh; }
+  .analysis-dialog .analysis-scroll { max-height: 46dvh; }
+  :is(.channel-funnel-section, .analysis-dialog) .entity-link { min-height: 32px; }
 }
 </style>
 </head>
@@ -268,7 +270,11 @@ function performancePage(rows,f,isStaff){
  return '<div class="analysis-stack">'+(isStaff?summary+insights+detail:detail+summary+insights)+cohort+'</div>';
 }
 function analysisTabs(items,current,attribute){return'<div class="analysis-tabs" role="group" aria-label="明细视角">'+items.map(([id,label])=>'<button type="button" '+attribute+'="'+id+'" aria-pressed="'+(id===current)+'" class="'+(id===current?'active':'')+'">'+label+'</button>').join('')+'</div>'}
-function openMetric(k,date=null){analysisDialog={mode:'metric',key:k,tab:'channel',f:{...selection(),...(date?{start:date,end:date}:{})}};renderAnalysisDialog()}
+function openMetric(k,date=null){
+ const tab=active==='staff'?'staff':'channel';
+ analysisDialog={mode:'metric',key:k,tab,f:{...selection(),...(date?{start:date,end:date}:{})}};
+ renderAnalysisDialog();
+}
 function openEntity(type,name,f=selection()){analysisDialog={mode:'entity',type,name,period:'selection',f:{...f}};renderAnalysisDialog()}
 function entityFilter(c){
  const f={...c.f},end=f.end;
