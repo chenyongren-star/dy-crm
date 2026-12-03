@@ -120,6 +120,32 @@
  .overview .kpis{margin-bottom:14px}
  .quality-table th,.quality-table td{padding:8px 4px}
 }
+#annual-quality{margin-bottom:17px}
+.annual-quality h2{font-size:18px;margin:0}
+.annual-quality-heading{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:14px}
+.annual-quality-heading .small{margin:0;color:#596d5e}
+.annual-quality .annual-quality-empty{margin:0;color:var(--muted)}
+.annual-quality .table-wrap{border:1px solid #e0e7dc;border-radius:10px}
+.annual-quality .data-table{table-layout:fixed;font-size:13px}
+.annual-quality .data-table :is(th,td){text-align:center;padding:11px 6px}
+.annual-quality .data-table :is(th,td):first-child{position:static;text-align:center;padding-left:6px}
+.annual-quality .data-table thead th{background:#edf3e9;color:#3f584a;font-size:12px;font-weight:600;line-height:1.35}
+.annual-quality .data-table tbody th{background:var(--paper);color:var(--ink);font-size:inherit;font-weight:600}
+.annual-quality .data-table tbody td:nth-child(2n+4){background:#f7faf4;color:#375744;font-weight:600}
+.annual-quality .data-table tbody tr:hover :is(th,td){background:#f0f5ed}
+.annual-quality .data-table tfoot :is(th,td){background:#eaf1e6;color:var(--ink);font-size:inherit;font-weight:700;border-bottom:0}
+@media(max-width:720px){
+ .annual-quality{padding:13px 10px}
+ #annual-quality{margin-bottom:13px}
+ .annual-quality h2{font-size:16px}
+ .annual-quality-heading{margin:0 4px 10px}
+ .annual-quality .annual-quality-empty{margin:0 4px}
+ .annual-quality .data-table{font-size:11px}
+ .annual-quality .data-table :is(th,td){padding:9px 2px}
+ .annual-quality .data-table :is(th,td):first-child{padding-left:2px}
+ .annual-quality .data-table thead th{font-size:11px}
+ .annual-quality .data-table thead th span{display:block}
+}
 </style>
 </head>
 <body>
@@ -156,6 +182,7 @@
       </form>
       <div class="selection-line"><span id="period-label"></span><button id="reset-filters" class="text-button" type="button">重置筛选</button></div>
       <section id="lead-quality" aria-labelledby="lead-quality-title" hidden></section>
+      <div id="annual-quality" hidden></div>
       <section id="kpis" class="kpis" aria-label="核心经营指标"></section>
       <div id="view" class="view" aria-live="polite"></div>
       <footer class="page-footer"><span id="range-note"></span><span>有效按创建日 · 预约按预约日 · 到诊按到院日</span></footer>
@@ -199,7 +226,7 @@ function selection(){
  const f={start:$('start').value,end:$('end').value,staff:$('staff').value,org:$('channel').value};
  if(active!=='year')return f;
  const year=$('year-select').value||(f.end||latest()).slice(0,4);
- const cutoff=latestDataDate(validRows().filter(r=>r.date.startsWith(year+'-')));
+ const cutoff=latestDataDate([...validRows(),...qualityRows()].filter(r=>r.date.startsWith(year+'-')));
  return {...f,start:year+'-01-01',end:cutoff||year+'-12-31',cutoff};
 }
 function renderYearFilters(f){
@@ -209,7 +236,7 @@ function renderYearFilters(f){
  $('year-filter').hidden=!annual;
  if(!annual)return;
  const year=f.start.slice(0,4);
- const years=[...new Set([year,...validRows().map(r=>r.date.slice(0,4))])].filter(y=>/^\d{4}$/.test(y)).sort().reverse();
+ const years=[...new Set([year,...[...validRows(),...qualityRows()].map(r=>r.date.slice(0,4))])].filter(y=>/^\d{4}$/.test(y)).sort().reverse();
  $('year-select').innerHTML=years.map(y=>'<option value="'+y+'">'+y+' 年</option>').join('');
  $('year-select').value=year;
 }
@@ -237,6 +264,9 @@ function qualitySum(rows){
  const total={total:0,wechatPassed:0,effective:0};
  rows.forEach(row=>Object.keys(total).forEach(key=>total[key]+=Number(row[key]||0)));
  return total;
+}
+function qualityCells(row){
+ return '<td>'+fmt(row.total)+'</td><td>'+fmt(row.wechatPassed)+'</td><td>'+rate(row.wechatPassed,row.total)+'</td><td>'+fmt(row.effective)+'</td><td>'+rate(row.effective,row.total)+'</td>';
 }
 function renderQuality(f,effective){
  const section=$('lead-quality');
@@ -267,8 +297,8 @@ function openQuality(tab,f=selection()){
  });
  const items=[...groups].map(([name,group])=>({name,...qualitySum(group)}));
  items.sort((a,b)=>key==='date'?a.name.localeCompare(b.name):b.total-a.total);
- const cells=row=>'<td>'+fmt(row.total)+'</td><td>'+fmt(row.wechatPassed)+'</td><td>'+rate(row.wechatPassed,row.total)+'</td><td>'+fmt(row.effective)+'</td><td>'+rate(row.effective,row.total)+'</td>';
- const detail=items.length?'<div class="table-wrap"><table class="data-table quality-table"><thead><tr><th scope="col">'+(key==='date'?'日期':key==='org'?'渠道':'客服')+'</th><th scope="col">总线索</th><th scope="col">微信通过</th><th scope="col">微信通过率</th><th scope="col">有效</th><th scope="col">有效率</th></tr></thead><tbody>'+items.map(row=>'<tr><td>'+esc(row.name)+'</td>'+cells(row)+'</tr>').join('')+'</tbody><tfoot><tr><td>合计</td>'+cells(qualitySum(rows))+'</tr></tfoot></table></div>':'';
+
+ const detail=items.length?'<div class="table-wrap"><table class="data-table quality-table"><thead><tr><th scope="col">'+(key==='date'?'日期':key==='org'?'渠道':'客服')+'</th><th scope="col">总线索</th><th scope="col">微信通过</th><th scope="col">微信通过率</th><th scope="col">有效</th><th scope="col">有效率</th></tr></thead><tbody>'+items.map(row=>'<tr><td>'+esc(row.name)+'</td>'+qualityCells(row)+'</tr>').join('')+'</tbody><tfoot><tr><td>合计</td>'+qualityCells(qualitySum(rows))+'</tr></tfoot></table></div>':'';
  openDialog('线索质量明细','<p class="analysis-scope">'+esc(scopeText(f))+'</p>'+analysisTabs([['staff','各客服'],['channel','各渠道'],['day','按日']],tab,'data-quality-tab')+'<p class="small">'+(rows.length?'按所选范围内已入库的全量报表统计':'当前范围暂无全量报表')+'</p>'+detail+(detail?'<p class="table-caption">微信通过率＝微信通过÷总线索，有效率＝有效÷总线索。</p>':''));
  $('dialog-body').querySelectorAll('[data-quality-tab]').forEach(button=>button.onclick=()=>{
   const next=button.dataset.qualityTab;
@@ -308,6 +338,22 @@ function metricPicker(label='查看指标'){return'<label class="metric-select">
 const COLS=[['val','有效'],['push_local','本点转潜'],['push','推出转潜'],['book','预约'],['arr','到诊'],['cv','总转化']];
 const RATIO_NOTE='各项按各自事件日期统计；当期到诊÷有效是发生量之比，不表示同一批新线索的最终转化。到诊保留历史业绩折算。';
 
+function annualQuality(f){
+ const rows=qualityRows(f);
+ const heading='<h2 id="annual-quality-title">各月线索质量</h2>';
+ const source=rows.length?'<span class="small">按全量报表汇总</span>':'';
+ const header='<section class="panel annual-quality" aria-labelledby="annual-quality-title"><div class="annual-quality-heading">'+heading+source+'</div>';
+ if(!rows.length)return header+'<p class="small annual-quality-empty">所选范围暂无全量报表</p></section>';
+ const groups=new Map();
+ for(const row of rows){
+  const month=row.date.slice(0,7);
+  if(!groups.has(month))groups.set(month,[]);
+  groups.get(month).push(row);
+ }
+ const months=[...groups.keys()].sort();
+ const body=months.map(month=>'<tr><th scope="row">'+Number(month.slice(5))+'月</th>'+qualityCells(qualitySum(groups.get(month)))+'</tr>').join('');
+ return header+'<div class="table-wrap"><table class="data-table" aria-labelledby="annual-quality-title"><thead><tr><th scope="col">月份</th><th scope="col">总线索</th><th scope="col"><span>微信</span><span>通过</span></th><th scope="col"><span>微信</span><span>通过率</span></th><th scope="col">有效线索</th><th scope="col">有效率</th></tr></thead><tbody>'+body+'</tbody><tfoot><tr><th scope="row">合计</th>'+qualityCells(qualitySum(rows))+'</tr></tfoot></table></div></section>';
+}
 function yearPage(f,base){const year=f.start.slice(0,4),months=[...new Set(base.map(r=>r.date.slice(0,7)))].sort(),items=months.map(m=>({name:m,...sum(base.filter(r=>r.date.startsWith(m)))})),max=Math.max(1,...items.map(r=>r[metric])),splitOK=items.every(r=>r.name>='2026-10'),sf=k=>(r,isTotal)=>(isTotal?splitOK:r.name>='2026-10')?fmt(r[k]):'—',rf=(n,d)=>(r,isTotal)=>(isTotal?splitOK:r.name>='2026-10')?rate(r[n],r[d]):'—',splitNote=items.filter(r=>r.name<'2026-10'&&r.push).map(r=>Number(r.name.slice(5))+'月 '+fmt(r.push)).join('、');return'<section class="panel">'+panelHead('年度 / 月份分布',year+' 年 · '+LABELS[metric],f.cutoff?'年度累计 · 数据截至 '+f.cutoff:'所选年份暂无数据',metricPicker())+'<div class="year-bars">'+items.map(r=>'<div class="year-item"><b>'+fmt(r[metric])+'</b><div class="year-bar" style="height:'+Math.max(2,r[metric]/max*145)+'px"></div><span>'+Number(r.name.slice(5))+'月</span></div>').join('')+'</div><div style="height:22px"></div>'+table(items,[['val','有效'],['push_local','本点转潜',sf('push_local')],['lcv','本点转化',rf('arr_local','push_local')],['push','推出转潜',sf('push')],['pcv','推出转化',rf('arr_push','push')],['push_none','未转潜',sf('push_none')],['book','预约'],['arr','到诊'],['cv','总转化']],metric)+'<p class="table-caption">本表与上方指标、图表使用相同年度范围。本点转化＝本点到诊÷本点转潜，推出转化＝推出到诊÷推出转潜，两者与总转化（到诊÷有效）分母不同，不可横向比较。本点/推出/未转潜自 2026-10 起才有拆分数据'+(splitNote?'（此前转潜合计：'+splitNote+'，未做拆分）':'')+'，故未拆分处显示为 —。'+RATIO_NOTE+'</p></section>'}
 function profitStaffSummary(f,months){
  const rows=scopedRows({...f,staff:''}),items=STAFF.map(name=>({name,...sum(rows.filter(r=>r.staff===name))})),cost=months*10000;
@@ -341,6 +387,9 @@ function render(){
  $('period-label').textContent=scopeText(f);
  $('range-note').textContent=days+' 个自然日 · 有效日均 '+fmt(s.val/days)+' 条';
  const hasQuality=renderQuality(f,s.val);
+ const annual=$('annual-quality');
+ annual.hidden=active!=='year';
+ annual.innerHTML=annual.hidden?'':annualQuality(f);
  renderKpis(rows,s,days,hasQuality);
  document.querySelectorAll('[data-period]').forEach(b=>{
   const ld=latest(),begin=b.dataset.period==='day'?ld:b.dataset.period==='year'?ld.slice(0,4)+'-01-01':ld.slice(0,7)+'-01';
