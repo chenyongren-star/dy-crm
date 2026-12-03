@@ -230,17 +230,27 @@ function qualityNote(f,rows){
 }
 function renderQuality(f){
  const section=$('lead-quality');
- section.hidden=active!=='overview';
+ section.hidden=active!=='overview'||f.end<QUALITY_START;
  if(section.hidden)return false;
- const rows=qualityRows(f), total=qualitySum(rows);
- const items=[['总线索','total',''],['微信通过','wechatPassed','通过率'],['有效线索','effective','有效率']];
- section.innerHTML='<div class="quality-head"><h2 id="lead-quality-title">线索质量</h2><span class="small">'+qualityNote(f,rows)+'</span></div><div class="quality-cards">'+items.map(([label,key,ratio])=>{
-  const count=rows.length?fmt(total[key]):'—';
-  const value=ratio?rate(total[key],total.total):'';
-  const detail=ratio?'<span class="small" aria-label="'+ratio+' '+value+'">'+ratio+' '+value+'</span>':'';
-  return '<button class="quality-card" type="button" data-quality="staff" aria-label="'+label+' '+count+(ratio?'，'+ratio+' '+value:'')+'，查看线索质量明细"><span>'+label+'</span><span class="quality-value"><strong>'+count+'</strong>'+detail+'</span></button>';
+ const rows=qualityRows(f);
+ const head='<div class="quality-head"><h2 id="lead-quality-title">线索质量</h2><span class="small">'+qualityNote(f,rows)+'</span></div>';
+ if(!rows.length){
+  section.innerHTML=head;
+  return false;
+ }
+ const fullPeriod=f.start>=QUALITY_START, total=qualitySum(rows);
+ const effectiveRate=rate(total.effective,total.total);
+ const items=[
+  ['总线索',fmt(total.total)],
+  ['微信通过',fmt(total.wechatPassed),'通过率 '+rate(total.wechatPassed,total.total)],
+  fullPeriod?['有效线索',fmt(total.effective),'有效率 '+effectiveRate]:['有效率',effectiveRate]
+ ];
+ section.innerHTML=head+'<div class="quality-cards">'+items.map(([label,value,detail])=>{
+  const description=detail?'，'+detail:'';
+  const caption=detail?'<span class="small">'+detail+'</span>':'';
+  return '<button class="quality-card" type="button" data-quality="staff" aria-label="'+label+' '+value+description+'，查看线索质量明细"><span>'+label+'</span><span class="quality-value"><strong>'+value+'</strong>'+caption+'</span></button>';
  }).join('')+'</div>';
- return rows.length>0&&f.start>=QUALITY_START;
+ return fullPeriod;
 }
 function openQuality(tab,f=selection()){
  const rows=qualityRows(f), key=tab==='staff'?'staff':tab==='channel'?'org':'date';
