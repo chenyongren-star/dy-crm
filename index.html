@@ -81,26 +81,43 @@
 @media (max-width: 720px) {
   .data-stamp small { font-size: 9px; }
 }
-#lead-quality{margin-bottom:18px}
-.quality-head,.quality-value{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.quality-head{align-items:center;margin:0 2px 9px}
+#lead-quality{margin-bottom:10px}
+.quality-head{margin:0 2px 8px}
 .quality-head h2{margin:0;font-size:15px}
-.quality-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.quality-card{display:grid;text-align:left;gap:8px;min-width:0;min-height:85px;padding:13px 16px;border:1px solid #dbe2d3;border-radius:12px;background:#f8faf5;color:#244539;cursor:pointer}
-.quality-card:hover{background:#ecf2e7;border-color:#a5b997}
-.quality-card strong{font-size:25px;line-height:1.15;font-variant-numeric:tabular-nums}
-.quality-card .small{color:#536b59;font-variant-numeric:tabular-nums}
-.kpis.quality-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+.quality-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.overview{--overview-card-gap:12px}
+.overview .page-intro{align-items:center;margin-bottom:18px}
+.overview .page-intro :is(.eyebrow,.page-description),.overview .data-stamp small{display:none}
+.overview .notice.update-confirmed{display:none}
+.overview .data-stamp{font-size:11px;max-width:none;flex:none;padding-top:0}
+.overview :is(.quality-cards,.kpis){gap:var(--overview-card-gap);grid-auto-rows:1fr}
+.overview .kpis.quality-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+.overview .kpi{display:grid;grid-template-rows:auto 1fr auto;gap:4px;min-height:110px;padding:11px 15px;background:#fcfcf8;border-color:#dce4d8}
+.overview .kpi:nth-child(4):before{content:none}
+.overview .kpi[data-detail="arr"]{background:#eaf1e4;border-color:#cedbc7}
+.overview .kpi:hover{border-color:#a8bba0}
+.overview .kpi-label{font-size:13px;color:#3f5549}
+.overview .kpi-main{gap:4px;margin:0;align-self:center}
+.overview .kpi .value{font-size:30px;line-height:1.1;font-weight:650;font-variant-numeric:tabular-nums}
+.overview .kpi-bottom{min-height:15px;align-items:baseline}
+.overview .kpi-sub,.overview .kpi-unit{color:#566b5d;font-size:11px}
+.overview .kpi-sub{line-height:1.4;max-width:none}
+.update-details{list-style:none;margin:12px 0 0;padding:0;color:var(--ink);font-size:13px}
+.update-details li{padding:9px 0;border-top:1px solid var(--line)}
 .quality-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:9px}
 .quality-table thead th{white-space:normal}
 .quality-table th,.quality-table td{font-variant-numeric:tabular-nums}
 @media(max-width:720px){
- .quality-head{align-items:flex-start}
- .quality-cards{gap:6px}
- .quality-card{padding:10px 8px;min-height:77px}
- .quality-card strong{font-size:20px}
- .quality-value{flex-wrap:wrap;justify-content:flex-start;gap:3px 6px}
- .kpis.quality-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .overview{--overview-card-gap:7px}
+ .overview .page-intro{margin-bottom:14px}
+ .overview .data-stamp{gap:6px}
+ .overview .kpi{min-height:88px;padding:8px;gap:3px}
+ .overview .kpi .value{font-size:23px}
+ .overview .kpi-label{font-size:12px}
+ .overview .kpi-icon{display:none}
+ .overview .kpi-sub,.overview .kpi-unit{font-size:11px}
+ .overview .kpi-bottom{gap:0}
+ .overview .kpis{margin-bottom:14px}
  .quality-table th,.quality-table td{padding:8px 4px}
 }
 </style>
@@ -205,7 +222,7 @@ function target(month){const fixed=month==='2026-08'?{val:700,push:500,book:60,a
 function progress(n,d){return'<div class="progress-track"><div class="progress-fill" style="width:'+Math.max(0,Math.min(100,d?n/d*100:0))+'%"></div></div>'}
 const PAGES=[['overview','总览','经营总览','看清经营的每一步','从日常发生量，读懂团队的经营进展。'],['staff','客服','客服表现','每一份贡献，都看得见','完整查看每位客服的漏斗、分链结构与预约履约。'],['channel','渠道','渠道洞察','看见不同渠道的贡献','保留各渠道完整漏斗，让贡献与差距都有据可查。'],['year','年度','年度视角','把目光放长一些','在月份之间，观察经营规模与结构。'],['profit','盈亏','经营试算','让投入与产出，有据可查','沿用既定单价和成本，查看固定模型下的收支。'],['assets','资产','资产台账','日常设备，也井然有序','保留型号、编号和备注，随备份一起保存。']];
 function navigate(page){if(!PAGES.some(p=>p[0]===page))return;active=page;location.hash=page;render()}
-function renderNavigation(){const page=PAGES.find(p=>p[0]===active);$('main-title').innerHTML=esc(page[2])+'<span class="title-dot">.</span>';$('crumb').textContent=page[2];$('page-kicker').textContent=page[3];$('page-description').textContent=page[4];$('nav').innerHTML=PAGES.map(([id,name],i)=>'<button type="button" data-page="'+id+'" class="'+(id===active?'active':'')+'" aria-label="'+name+'" aria-current="'+(id===active?'page':'false')+'">'+icon(id)+'<span class="nav-label">'+name+'</span><span class="nav-index" aria-hidden="true">0'+(i+1)+'</span></button>').join('')}
+function renderNavigation(){$('main').classList.toggle('overview',active==='overview');const page=PAGES.find(p=>p[0]===active);$('main-title').innerHTML=esc(page[2])+'<span class="title-dot">.</span>';$('crumb').textContent=page[2];$('page-kicker').textContent=page[3];$('page-description').textContent=page[4];$('nav').innerHTML=PAGES.map(([id,name],i)=>'<button type="button" data-page="'+id+'" class="'+(id===active?'active':'')+'" aria-label="'+name+'" aria-current="'+(id===active?'page':'false')+'">'+icon(id)+'<span class="nav-label">'+name+'</span><span class="nav-index" aria-hidden="true">0'+(i+1)+'</span></button>').join('')}
 function table(items,cols,highlight='arr'){
  const total=sum(items);return'<div class="table-wrap"><table class="data-table"><thead><tr><th>对象</th>'+cols.map(([k,n])=>'<th>'+esc(n)+'</th>').join('')+'</tr></thead><tbody>'+items.map(r=>'<tr><td>'+esc(r.name)+'</td>'+cols.map(([k,n,f])=>'<td class="'+(k===highlight?'metric-cell':'')+'">'+(k==='cv'?rate(r.arr,r.val):f?f(r,false):fmt(r[k]))+'</td>').join('')+'</tr>').join('')+'</tbody><tfoot><tr><td>合计</td>'+cols.map(([k,n,f])=>'<td>'+(k==='cv'?rate(total.arr,total.val):f?f(total,true):fmt(total[k]))+'</td>').join('')+'</tr></tfoot></table></div>';
 }
@@ -236,8 +253,8 @@ function renderQuality(f,effective){
  ];
  section.innerHTML=head+'<div class="quality-cards">'+items.map(([label,value,detail])=>{
   const description=detail?'，'+detail:'';
-  const caption=detail?'<span class="small">'+detail+'</span>':'';
-  return '<button class="quality-card" type="button" data-quality="staff" aria-label="'+label+' '+value+description+'，查看线索质量明细"><span>'+label+'</span><span class="quality-value"><strong>'+value+'</strong>'+caption+'</span></button>';
+  const caption='<span class="kpi-sub">'+(detail||'')+'</span>';
+  return '<button class="kpi quality-card" type="button" data-quality="staff" aria-label="'+label+' '+value+description+'，查看线索质量明细"><span class="kpi-top"><span class="kpi-label">'+label+'</span></span><span class="kpi-main"><strong class="value number">'+value+'</strong></span><span class="kpi-bottom">'+caption+'<span class="kpi-arrow">'+icon('diagonal')+'</span></span></button>';
  }).join('')+'</div>';
  return showEffective;
 }
@@ -477,13 +494,22 @@ function download(name,obj){const url=URL.createObjectURL(new Blob([JSON.stringi
 $('export').onclick=()=>download('DY日报完整备份_'+today()+'.json',{schemaVersion:1,exportedAt:new Date().toISOString(),seed:data,assets,targets:currentTargets(),sourceMode:backupMode?'local-preview':'published'});
 $('open-backup').onclick=()=>$('backup-file').click();
 $('backup-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const incoming=JSON.parse(await file.text()),candidate=incoming.seed||(Array.isArray(incoming.records)?{v:'local-backup',records:incoming.records,cs:incoming.cs||[]}:null);if(!candidate||!Array.isArray(candidate.records)||!Array.isArray(candidate.cs))throw Error('文件缺少records/cs');candidate.records.forEach(r=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||Number.isNaN(Date.parse(r.date+'T12:00:00Z'))||new Date(r.date+'T12:00:00Z').toISOString().slice(0,10)!==r.date||!r.org||!r.staff||FIELDS.some(k=>r[k]!=null&&(!Number.isFinite(r[k])||r[k]<0)))throw Error('日期、数据结构或数字无效')});if(incoming.assets!=null&&(!Array.isArray(incoming.assets)||incoming.assets.some(a=>!a||typeof a.model!=='string'||!Number.isFinite(+a.id))))throw Error('资产结构无效');if(incoming.targets!=null&&(typeof incoming.targets!=='object'||Array.isArray(incoming.targets)||Object.values(incoming.targets).some(t=>!t||typeof t!=='object'||Object.values(t).some(v=>!Number.isFinite(v)||v<0))))throw Error('目标结构无效');data=candidate;assets=incoming.assets??structuredClone(initialAssets);backupTargets=incoming.targets??{};backupMode=true;initFilters();showMessage('正在临时查看备份，包含全部统计字段、资产和目标；本次修改不保存，刷新回到发布快照。');render()}catch(err){showMessage('备份未打开：'+err.message,true)}finally{e.target.value=''}};
-async function checkUpdate(){
+function openUpdateDetails(status){
+ const fields=['fresh','ingested-at','published-at'].map(id=>$(id).textContent).filter(Boolean);
+ openDialog('更新详情','<p class="small">'+esc(status)+'</p><ul class="update-details">'+fields.map(text=>'<li>'+esc(text)+'</li>').join('')+'</ul>');
+}
+async function checkUpdate(manual=false){
  if(backupMode){
   data=published;backupMode=false;backupTargets=null;assets=readStore('wb_medicrm_assets_v1',structuredClone(initialAssets));
   initFilters();showMessage('已回到当前发布快照。');render();return;
  }
- if(['127.0.0.1','localhost'].includes(location.hostname)){showMessage('本地预览 · 尚未替换线上页面');return}
- if(location.protocol==='file:'){showMessage('当前为本地文件版本。自动入库更新文件后，重新打开可查看最新数据。');return}
+ const preview=['127.0.0.1','localhost'].includes(location.hostname);
+ if(preview||location.protocol==='file:'){
+  const status=preview?'本地预览版本。':'本地文件。重新打开可读取最新入库数据。';
+  if(manual&&active==='overview')openUpdateDetails(status);
+  else if(active!=='overview')showMessage(status);
+  return;
+ }
  try{
   const response=await fetch('ver.json?t='+Date.now(),{cache:'no-store'});
   if(!response.ok)throw Error();
@@ -494,11 +520,13 @@ async function checkUpdate(){
   renderUpdateStamp();
   const cutoff=latestDataDate();
   showMessage(cutoff?'已核对线上版本 · 数据截至 '+cutoff:'已核对线上版本 · 当前没有可用数据');
+  $('message').classList.add('update-confirmed');
+  if(manual&&active==='overview')openUpdateDetails('已核对线上版本。');
  }catch{
   if(!backupMode)showMessage('暂时无法检查更新，继续显示已加载的数据。',true);
  }
 }
-$('refresh').onclick=checkUpdate;
+$('refresh').onclick=()=>checkUpdate(true);
 const initialPage=location.hash.slice(1);if(PAGES.some(p=>p[0]===initialPage))active=initialPage;
 window.addEventListener('hashchange',()=>{const p=location.hash.slice(1);if(PAGES.some(page=>page[0]===p)&&active!==p){active=p;render()}});
 matchMedia('(max-width:720px)').addEventListener('change',()=>render());
