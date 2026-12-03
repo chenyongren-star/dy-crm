@@ -85,7 +85,6 @@
 .quality-head,.quality-value{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .quality-head{align-items:center;margin:0 2px 9px}
 .quality-head h2{margin:0;font-size:15px}
-.quality-head .small{margin:0;text-align:right}
 .quality-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .quality-card{display:grid;text-align:left;gap:8px;min-width:0;min-height:85px;padding:13px 16px;border:1px solid #dbe2d3;border-radius:12px;background:#f8faf5;color:#244539;cursor:pointer}
 .quality-card:hover{background:#ecf2e7;border-color:#a5b997}
@@ -153,7 +152,6 @@ const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STAFF=['陈敏','张语欣','齐雪莹','李林'];
 const ORGS=['天雄星','天立星','福州博润','天机星','江宁Ai牛-黄v团队','天损星','成都研发部李俊钰','电击流量号公司','博明','天富星','津彩云','超奇','南京抖医','东方红二部','天暗星','南京博松运营','博松研发部','南京博成'];
-const QUALITY_START='2026-12-01';
 const FIELDS=['val','push','push_local','push_none','book','book_local','book_push','arr','arr_local','arr_push','due','due_arr','due_local','due_push','due_arr_local','due_arr_push'];
 const LABELS={val:'有效线索',push:'推出转潜',book:'预约',arr:'到诊'};
 const PATHS={overview:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',staff:'<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 5"/>',channel:'<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 8v5M5 16v-3h14v3"/>',year:'<path d="M4 20V4M4 20h17M8 16v-4M13 16V8M18 16V5"/>',profit:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.01M18 12h.01"/>',assets:'<rect x="7" y="2" width="11" height="20" rx="2"/><path d="M11 18h3M11 5h3"/>',refresh:'<path d="M20 7v5h-5M4 17v-5h5M6.2 6.2A8 8 0 0 1 20 12M4 12a8 8 0 0 0 13.8 5.8"/>',download:'<path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/>',folder:'<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 11h18M7 15h.01M12 15h.01M17 15h.01"/>',arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>',diagonal:'<path d="M6 18 18 6M6 6h12v12"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',settings:'<path d="M4 7h16M4 17h16M8 4v6M16 14v6"/>',warning:'<path d="m12 3 10 18H2ZM12 9v5M12 17h.01"/>',line:'<path d="M3 18 9 12l4 3 8-10M16 5h5v5"/>'};
@@ -223,34 +221,25 @@ function qualitySum(rows){
  rows.forEach(row=>Object.keys(total).forEach(key=>total[key]+=Number(row[key]||0)));
  return total;
 }
-function qualityNote(f,rows){
- if(f.end<QUALITY_START)return '从 2026 年 12 月开始统计';
- if(!rows.length)return '当前范围暂无全量线索';
- return f.start<QUALITY_START?'按创建日 · 仅统计 2026-12-01 起':'按线索创建日统计';
-}
-function renderQuality(f){
+function renderQuality(f,effective){
  const section=$('lead-quality');
- section.hidden=active!=='overview'||f.end<QUALITY_START;
+ const rows=active==='overview'?qualityRows(f):[];
+ section.hidden=!rows.length;
  if(section.hidden)return false;
- const rows=qualityRows(f);
- const head='<div class="quality-head"><h2 id="lead-quality-title">线索质量</h2><span class="small">'+qualityNote(f,rows)+'</span></div>';
- if(!rows.length){
-  section.innerHTML=head;
-  return false;
- }
- const fullPeriod=f.start>=QUALITY_START, total=qualitySum(rows);
+ const head='<div class="quality-head"><h2 id="lead-quality-title">线索质量</h2></div>';
+ const total=qualitySum(rows), showEffective=total.effective===effective;
  const effectiveRate=rate(total.effective,total.total);
  const items=[
   ['总线索',fmt(total.total)],
   ['微信通过',fmt(total.wechatPassed),'通过率 '+rate(total.wechatPassed,total.total)],
-  fullPeriod?['有效线索',fmt(total.effective),'有效率 '+effectiveRate]:['有效率',effectiveRate]
+  showEffective?['有效线索',fmt(total.effective),'有效率 '+effectiveRate]:['有效率',effectiveRate]
  ];
  section.innerHTML=head+'<div class="quality-cards">'+items.map(([label,value,detail])=>{
   const description=detail?'，'+detail:'';
   const caption=detail?'<span class="small">'+detail+'</span>':'';
   return '<button class="quality-card" type="button" data-quality="staff" aria-label="'+label+' '+value+description+'，查看线索质量明细"><span>'+label+'</span><span class="quality-value"><strong>'+value+'</strong>'+caption+'</span></button>';
  }).join('')+'</div>';
- return fullPeriod;
+ return showEffective;
 }
 function openQuality(tab,f=selection()){
  const rows=qualityRows(f), key=tab==='staff'?'staff':tab==='channel'?'org':'date';
@@ -263,7 +252,7 @@ function openQuality(tab,f=selection()){
  items.sort((a,b)=>key==='date'?a.name.localeCompare(b.name):b.total-a.total);
  const cells=row=>'<td>'+fmt(row.total)+'</td><td>'+fmt(row.wechatPassed)+'</td><td>'+rate(row.wechatPassed,row.total)+'</td><td>'+fmt(row.effective)+'</td><td>'+rate(row.effective,row.total)+'</td>';
  const detail=items.length?'<div class="table-wrap"><table class="data-table quality-table"><thead><tr><th scope="col">'+(key==='date'?'日期':key==='org'?'渠道':'客服')+'</th><th scope="col">总线索</th><th scope="col">微信通过</th><th scope="col">微信通过率</th><th scope="col">有效</th><th scope="col">有效率</th></tr></thead><tbody>'+items.map(row=>'<tr><td>'+esc(row.name)+'</td>'+cells(row)+'</tr>').join('')+'</tbody><tfoot><tr><td>合计</td>'+cells(qualitySum(rows))+'</tr></tfoot></table></div>':'';
- openDialog('线索质量明细','<p class="analysis-scope">'+esc(scopeText(f))+'</p>'+analysisTabs([['staff','各客服'],['channel','各渠道'],['day','按日']],tab,'data-quality-tab')+'<p class="small">'+qualityNote(f,rows)+'</p>'+detail+(detail?'<p class="table-caption">微信通过率＝微信通过÷总线索，有效率＝有效÷总线索。</p>':''));
+ openDialog('线索质量明细','<p class="analysis-scope">'+esc(scopeText(f))+'</p>'+analysisTabs([['staff','各客服'],['channel','各渠道'],['day','按日']],tab,'data-quality-tab')+'<p class="small">'+(rows.length?'按所选范围内已入库的全量报表统计':'当前范围暂无全量报表')+'</p>'+detail+(detail?'<p class="table-caption">微信通过率＝微信通过÷总线索，有效率＝有效÷总线索。</p>':''));
  $('dialog-body').querySelectorAll('[data-quality-tab]').forEach(button=>button.onclick=()=>{
   const next=button.dataset.qualityTab;
   openQuality(next,f);
@@ -334,7 +323,7 @@ function render(){
  renderYearFilters(f);
  $('period-label').textContent=scopeText(f);
  $('range-note').textContent=days+' 个自然日 · 有效日均 '+fmt(s.val/days)+' 条';
- const hasQuality=renderQuality(f);
+ const hasQuality=renderQuality(f,s.val);
  renderKpis(rows,s,days,hasQuality);
  document.querySelectorAll('[data-period]').forEach(b=>{
   const ld=latest(),begin=b.dataset.period==='day'?ld:b.dataset.period==='year'?ld.slice(0,4)+'-01-01':ld.slice(0,7)+'-01';
