@@ -266,9 +266,9 @@ function renderKpis(rows,days,hasQuality){
  const s=analysisSum(rows);
  const valid=['val',LABELS.val,'条','日均 '+fmt(s.val/days)+' 条','line'];
  const stages=active==='overview'?[
-  ['push_local',LOCAL_LABELS.push_local,'条','<span>推出 '+fmt(s.push)+'</span><span class="kpi-split-divider"> · </span><span>未转潜 '+amount(s,'push_none')+'</span>','channel'],
-  ['book_local',LOCAL_LABELS.book_local,'次','推出 '+amount(s,'book_push'),'calendar'],
-  ['arr_local',LOCAL_LABELS.arr_local,'','推出 '+amount(s,'arr_push'),'staff']
+  ['push_local','转潜','条','<span>推出 '+fmt(s.push)+'</span><span class="kpi-split-divider"> · </span><span>未转潜 '+amount(s,'push_none')+'</span>','channel'],
+  ['book_local',LABELS.book,'次','推出 '+amount(s,'book_push'),'calendar'],
+  ['arr_local',LABELS.arr,'','推出 '+amount(s,'arr_push'),'staff']
  ]:[
   ['push',LABELS.push,'条','本点 '+amount(s,'push_local')+' · 未转潜 '+amount(s,'push_none'),'channel'],
   ['book',LABELS.book,'次','本点 '+amount(s,'book_local')+' · 推出 '+amount(s,'book_push'),'calendar'],
@@ -278,7 +278,7 @@ function renderKpis(rows,days,hasQuality){
  $('kpis').classList.toggle('quality-kpis',hasQuality);
  $('kpis').innerHTML=entries.map(([key,label,unit,sub,ic])=>{
   const count=known(s,key)?fmt(s[key]):'—';
-  return '<button class="kpi" type="button" data-detail="'+key+'" aria-label="'+label+' '+count+'，查看完整明细"><span class="kpi-top"><span class="kpi-label">'+label+'</span><span class="kpi-icon">'+icon(ic)+'</span></span><span class="kpi-main"><span class="value number">'+amount(s,key)+'</span><span class="kpi-unit">'+unit+'</span></span><span class="kpi-bottom"><span class="kpi-sub">'+sub+'</span><span class="kpi-arrow">'+icon('diagonal')+'</span></span></button>';
+  return '<button class="kpi" type="button" data-detail="'+key+'" aria-label="'+(LOCAL_LABELS[key]||label)+' '+count+'，查看完整明细"><span class="kpi-top"><span class="kpi-label">'+label+'</span><span class="kpi-icon">'+icon(ic)+'</span></span><span class="kpi-main"><span class="value number">'+amount(s,key)+'</span><span class="kpi-unit">'+unit+'</span></span><span class="kpi-bottom"><span class="kpi-sub">'+sub+'</span><span class="kpi-arrow">'+icon('diagonal')+'</span></span></button>';
  }).join('');
 }
 function qualityRows(f){
