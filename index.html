@@ -94,7 +94,8 @@
 .overview .kpis.quality-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
 .overview .kpi{display:grid;grid-template-rows:auto 1fr auto;gap:4px;min-height:110px;padding:11px 15px;background:#fcfcf8;border-color:#dce4d8}
 .overview .kpi:nth-child(4):before{content:none}
-.overview .kpi[data-detail="arr"]{background:#eaf1e4;border-color:#cedbc7}
+.overview .kpi[data-detail="arr_local"]{background:#eaf1e4;border-color:#cedbc7}
+.overview .kpi .value .missing-value{font:inherit;color:#617465}
 .overview .kpi:hover{border-color:#a8bba0}
 .overview .kpi-label{font-size:13px;color:#3f5549}
 .overview .kpi-main{gap:4px;margin:0;align-self:center}
@@ -117,6 +118,9 @@
  .overview .kpi-icon{display:none}
  .overview .kpi-sub,.overview .kpi-unit{font-size:11px}
  .overview .kpi-bottom{gap:0}
+ .overview #kpis .kpi-bottom{min-height:32px;align-items:start}
+ .overview [data-detail="push_local"] .kpi-sub>span{display:block}
+ .overview [data-detail="push_local"] .kpi-sub>.kpi-split-divider{display:none}
  .overview .kpis{margin-bottom:14px}
  .quality-table th,.quality-table td{padding:8px 4px}
 }
@@ -146,6 +150,9 @@
  .annual-quality .data-table thead th{font-size:11px}
  .annual-quality .data-table thead th span{display:block}
 }
+.analysis-table[data-focus="push_local"] tbody td:nth-child(3),
+.analysis-table[data-focus="book_local"] tbody td:nth-child(4),
+.analysis-table[data-focus="arr_local"] tbody td:nth-child(6){color:var(--forest);font-weight:650;background:#e9f1e5}
 </style>
 </head>
 <body>
@@ -198,6 +205,7 @@ const STAFF=['陈敏','张语欣','齐雪莹','李林'];
 const ORGS=['天雄星','天立星','福州博润','天机星','江宁Ai牛-黄v团队','天损星','成都研发部李俊钰','电击流量号公司','博明','天富星','津彩云','超奇','南京抖医','东方红二部','天暗星','南京博松运营','博松研发部','南京博成','哈尔滨盛京-娜','博松认证号'];
 const FIELDS=['val','push','push_local','push_none','book','book_local','book_push','arr','arr_local','arr_push','due','due_arr','due_local','due_push','due_arr_local','due_arr_push'];
 const LABELS={val:'有效线索',push:'推出转潜',book:'预约',arr:'到诊'};
+const LOCAL_LABELS={push_local:'本点转潜',book_local:'本点预约',arr_local:'本点到诊'};
 const PATHS={overview:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',staff:'<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 5"/>',channel:'<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 8v5M5 16v-3h14v3"/>',year:'<path d="M4 20V4M4 20h17M8 16v-4M13 16V8M18 16V5"/>',profit:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.01M18 12h.01"/>',assets:'<rect x="7" y="2" width="11" height="20" rx="2"/><path d="M11 18h3M11 5h3"/>',refresh:'<path d="M20 7v5h-5M4 17v-5h5M6.2 6.2A8 8 0 0 1 20 12M4 12a8 8 0 0 0 13.8 5.8"/>',download:'<path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/>',folder:'<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 11h18M7 15h.01M12 15h.01M17 15h.01"/>',arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>',diagonal:'<path d="M6 18 18 6M6 6h12v12"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',settings:'<path d="M4 7h16M4 17h16M8 4v6M16 14v6"/>',warning:'<path d="m12 3 10 18H2ZM12 9v5M12 17h.01"/>',line:'<path d="M3 18 9 12l4 3 8-10M16 5h5v5"/>'};
 const icon=name=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(PATHS[name]||PATHS.overview)+'</svg>';
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
@@ -254,7 +262,25 @@ function table(items,cols,highlight='arr'){
  const total=sum(items);return'<div class="table-wrap"><table class="data-table"><thead><tr><th>对象</th>'+cols.map(([k,n])=>'<th>'+esc(n)+'</th>').join('')+'</tr></thead><tbody>'+items.map(r=>'<tr><td>'+esc(r.name)+'</td>'+cols.map(([k,n,f])=>'<td class="'+(k===highlight?'metric-cell':'')+'">'+(k==='cv'?rate(r.arr,r.val):f?f(r,false):fmt(r[k]))+'</td>').join('')+'</tr>').join('')+'</tbody><tfoot><tr><td>合计</td>'+cols.map(([k,n,f])=>'<td>'+(k==='cv'?rate(total.arr,total.val):f?f(total,true):fmt(total[k]))+'</td>').join('')+'</tr></tfoot></table></div>';
 }
 function panelHead(number,title,sub='',action=''){return'<div class="panel-header"><div><p class="panel-number">'+number+'</p><h2>'+title+'</h2>'+(sub?'<p class="small">'+sub+'</p>':'')+'</div>'+action+'</div>'}
-function renderKpis(rows,s,days,hasQuality){const entries=[['val','有效线索','条','日均 '+fmt(s.val/days)+' 条','line'],['push','推出转潜','条','本点 '+amount(analysisSum(rows),'push_local')+' · 未转潜 '+amount(analysisSum(rows),'push_none'),'channel'],['book','预约','次','本点 '+amount(analysisSum(rows),'book_local')+' · 推出 '+amount(analysisSum(rows),'book_push'),'calendar'],['arr','到诊','','本点 '+fmt(s.arr_local)+' · 推出 '+fmt(s.arr_push),'staff']];$('kpis').classList.toggle('quality-kpis',hasQuality);$('kpis').innerHTML=entries.filter(([k])=>!hasQuality||k!=='val').map(([k,n,unit,sub,ic])=>'<button class="kpi" type="button" data-detail="'+k+'" aria-label="'+n+' '+fmt(s[k])+'，查看完整明细"><span class="kpi-top"><span class="kpi-label">'+n+'</span><span class="kpi-icon">'+icon(ic)+'</span></span><span class="kpi-main"><span class="value number">'+fmt(s[k])+'</span><span class="kpi-unit">'+unit+'</span></span><span class="kpi-bottom"><span class="kpi-sub">'+sub+'</span><span class="kpi-arrow">'+icon('diagonal')+'</span></span></button>').join('')}
+function renderKpis(rows,days,hasQuality){
+ const s=analysisSum(rows);
+ const valid=['val',LABELS.val,'条','日均 '+fmt(s.val/days)+' 条','line'];
+ const stages=active==='overview'?[
+  ['push_local',LOCAL_LABELS.push_local,'条','<span>推出 '+fmt(s.push)+'</span><span class="kpi-split-divider"> · </span><span>未转潜 '+amount(s,'push_none')+'</span>','channel'],
+  ['book_local',LOCAL_LABELS.book_local,'次','推出 '+amount(s,'book_push'),'calendar'],
+  ['arr_local',LOCAL_LABELS.arr_local,'','推出 '+amount(s,'arr_push'),'staff']
+ ]:[
+  ['push',LABELS.push,'条','本点 '+amount(s,'push_local')+' · 未转潜 '+amount(s,'push_none'),'channel'],
+  ['book',LABELS.book,'次','本点 '+amount(s,'book_local')+' · 推出 '+amount(s,'book_push'),'calendar'],
+  ['arr',LABELS.arr,'','本点 '+fmt(s.arr_local)+' · 推出 '+fmt(s.arr_push),'staff']
+ ];
+ const entries=hasQuality?stages:[valid,...stages];
+ $('kpis').classList.toggle('quality-kpis',hasQuality);
+ $('kpis').innerHTML=entries.map(([key,label,unit,sub,ic])=>{
+  const count=known(s,key)?fmt(s[key]):'—';
+  return '<button class="kpi" type="button" data-detail="'+key+'" aria-label="'+label+' '+count+'，查看完整明细"><span class="kpi-top"><span class="kpi-label">'+label+'</span><span class="kpi-icon">'+icon(ic)+'</span></span><span class="kpi-main"><span class="value number">'+amount(s,key)+'</span><span class="kpi-unit">'+unit+'</span></span><span class="kpi-bottom"><span class="kpi-sub">'+sub+'</span><span class="kpi-arrow">'+icon('diagonal')+'</span></span></button>';
+ }).join('');
+}
 function qualityRows(f){
  const rows=Array.isArray(data.leadQuality)?data.leadQuality:[];
  if(!f)return rows;
@@ -390,7 +416,7 @@ function render(){
  const annual=$('annual-quality');
  annual.hidden=active!=='year';
  annual.innerHTML=annual.hidden?'':annualQuality(f);
- renderKpis(rows,s,days,hasQuality);
+ renderKpis(rows,days,hasQuality);
  document.querySelectorAll('[data-period]').forEach(b=>{
   const ld=latest(),begin=b.dataset.period==='day'?ld:b.dataset.period==='year'?ld.slice(0,4)+'-01-01':ld.slice(0,7)+'-01';
   b.classList.toggle('active',f.end===ld&&f.start===begin);
@@ -513,9 +539,15 @@ function renderAnalysisDialog(){
  const f=c.mode==='entity'?entityFilter(c):c.f,rows=scopedRows(f),s=analysisSum(rows);
  let title,body;
  if(c.mode==='metric'){
-  title=LABELS[c.key]+' · 完整明细';
+  const local=LOCAL_LABELS[c.key], label=local||LABELS[c.key];
+  title=label+' · 完整明细';
+  let summary='当前筛选'+label+'合计';
+  if(local){
+   const total=c.key==='push_local'?(known(s,'push_local')?fmt(s.push_local+s.push):'—'):fmt(s[c.key.replace('_local','')]);
+   summary='当前筛选'+label+' · '+label.slice(2)+'合计 '+total;
+  }
   const key=c.tab==='staff'?'staff':c.tab==='channel'?'org':'date',names=key==='staff'?(f.staff?[f.staff]:STAFF):key==='org'?(f.org?[f.org]:ORGS):[...new Set(rows.map(r=>r.date))].sort();
-  body=analysisTabs([['channel','各渠道'],['staff','各客服'],['day','按日']],c.tab,'data-analysis-tab')+'<div class="detail-summary"><b class="number">'+fmt(s[c.key])+'</b><span>当前筛选'+LABELS[c.key]+'合计</span></div>'+funnelTable(rows,key,names,{interactive:key!=='date',focus:c.key});
+  body=analysisTabs([['channel','各渠道'],['staff','各客服'],['day','按日']],c.tab,'data-analysis-tab')+'<div class="detail-summary"><b class="number">'+amount(s,c.key)+'</b><span>'+summary+'</span></div>'+funnelTable(rows,key,names,{interactive:key!=='date',focus:c.key});
  }else{
   title=c.name+' · 完整漏斗';
   const key=c.type==='staff'?'org':'staff',names=key==='staff'?(f.staff?[f.staff]:STAFF):(f.org?[f.org]:ORGS);
