@@ -92,13 +92,13 @@
 .overview .data-stamp{font-size:11px;max-width:none;flex:none;padding-top:0}
 .overview :is(.quality-cards,.kpis){gap:var(--overview-card-gap);grid-auto-rows:1fr}
 .overview .kpis.quality-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
-.overview .kpi{display:grid;grid-template-rows:auto 1fr auto;gap:4px;min-height:110px;padding:11px 15px;background:#fcfcf8;border-color:#dce4d8}
+.overview .kpi{display:grid;grid-template-rows:20px 34px auto;align-content:start;gap:4px;min-height:110px;padding:11px 15px;background:#fcfcf8;border-color:#dce4d8;transition:border-color .18s}
 .overview .kpi:nth-child(4):before{content:none}
 .overview .kpi[data-detail="arr_local"]{background:#eaf1e4;border-color:#cedbc7}
 .overview .kpi .value .missing-value{font:inherit;color:#617465}
-.overview .kpi:hover{border-color:#a8bba0}
+.overview .kpi:hover{transform:none;box-shadow:none;border-color:#a8bba0}
 .overview .kpi-label{font-size:13px;color:#3f5549}
-.overview .kpi-main{gap:4px;margin:0;align-self:center}
+.overview .kpi-main{gap:4px;margin:0;align-self:start}
 .overview .kpi .value{font-size:30px;line-height:1.1;font-weight:650;font-variant-numeric:tabular-nums}
 .overview .kpi-bottom{min-height:15px;align-items:baseline}
 .overview .kpi-sub,.overview .kpi-unit{color:#566b5d;font-size:11px}
@@ -112,7 +112,7 @@
  .overview{--overview-card-gap:7px}
  .overview .page-intro{margin-bottom:14px}
  .overview .data-stamp{gap:6px}
- .overview .kpi{min-height:88px;padding:8px;gap:3px}
+ .overview .kpi{grid-template-rows:18px 26px auto;min-height:88px;padding:8px;gap:3px}
  .overview .kpi .value{font-size:23px}
  .overview .kpi-label{font-size:12px}
  .overview .kpi-icon{display:none}
