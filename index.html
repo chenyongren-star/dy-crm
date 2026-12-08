@@ -349,7 +349,7 @@ function renderKpis(rows,days,hasQuality){
  let kNote='';
  if(kAllSplit&&known(s,'book_local')&&known(s,'book_push')){
   const kGap=Math.round(((Number(s.book)||0)-(Number(s.book_local)||0)-(Number(s.book_push)||0))*100)/100;
-  if(kGap>0) kNote='* 另有 '+fmt(kGap)+' 次无效线索预约，无转潜链，未计入本点 / 推出';
+  if(kGap>0) kNote='* 差额 '+fmt(kGap)+' 次：无效线索产生的预约，无转潜链';
  }
  let kFoot=document.getElementById('kpi-foot');
  if(!kFoot){
