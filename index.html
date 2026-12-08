@@ -189,8 +189,8 @@
       <form id="filters" class="filter-bar">
         <div id="date-filters" class="date-group"><span class="filter-icon" data-icon="calendar" aria-hidden="true"></span><label class="sr-only" for="start">开始日期</label><input id="start" type="date" required><span class="date-divider">—</span><label class="sr-only" for="end">结束日期</label><input id="end" type="date" required></div>
         <div class="filter-select" id="year-filter" hidden><label class="sr-only" for="year-select">统计年份</label><select id="year-select"></select></div>
-        <div class="filter-select"><label class="sr-only" for="staff">客服</label><select id="staff"></select></div>
-        <div class="filter-select channel-select"><label class="sr-only" for="channel">渠道</label><select id="channel"></select></div>
+        <div class="filter-select"><label class="sr-only" for="filter-staff">客服</label><select id="filter-staff"></select></div>
+        <div class="filter-select channel-select"><label class="sr-only" for="filter-channel">渠道</label><select id="filter-channel"></select></div>
         <button class="apply-filter" type="submit">应用筛选<span data-icon="arrow" aria-hidden="true"></span></button>
         <div id="date-shortcuts" class="periods" aria-label="快捷日期"><button type="button" data-period="day">最新数据日</button><button type="button" data-period="month">最新数据月</button><button type="button" data-period="year">数据年度</button></div>
       </form>
@@ -238,7 +238,7 @@ function latestDataDate(rows=validRows()){
 }
 function latest(){return latestDataDate()||shift(today(),-1)}
 function selection(){
- const f={start:$('start').value,end:$('end').value,staff:$('staff').value,org:$('channel').value};
+ const f={start:$('start').value,end:$('end').value,staff:$('filter-staff').value,org:$('filter-channel').value};
  if(active!=='year')return f;
  const year=$('year-select').value||(f.end||latest()).slice(0,4);
  const cutoff=latestDataDate([...validRows(),...qualityRows()].filter(r=>r.date.startsWith(year+'-')));
@@ -258,12 +258,18 @@ function renderYearFilters(f){
 function dayCount(f){return Math.round((new Date(f.end+'T12:00:00')-new Date(f.start+'T12:00:00'))/86400000)+1}
 function group(rows,key,names){return names.map(name=>({name,...sum(rows.filter(r=>r[key]===name))})).sort((a,b)=>b[metric]-a[metric])}
 function showMessage(text,error=false){$('message').textContent=text;$('message').className='notice'+(error?' error':'');$('message').hidden=!text}
-function initFilters(){$('year-select').value='';const ld=latest();$('start').value=ld.slice(0,7)+'-01';$('end').value=ld;$('staff').innerHTML='<option value="">全部客服</option>'+STAFF.map(s=>'<option>'+esc(s)+'</option>').join('');$('channel').innerHTML='<option value="">全部渠道</option>'+ORGS.map(s=>'<option>'+esc(s)+'</option>').join('')}
+function initFilters(){$('year-select').value='';const ld=latest();$('start').value=ld.slice(0,7)+'-01';$('end').value=ld;$('filter-staff').innerHTML='<option value="">全部客服</option>'+STAFF.map(s=>'<option>'+esc(s)+'</option>').join('');$('filter-channel').innerHTML='<option value="">全部渠道</option>'+ORGS.map(s=>'<option>'+esc(s)+'</option>').join('')}
 function setPeriod(period){const ld=latest();$('start').value=period==='day'?ld:period==='year'?ld.slice(0,4)+'-01-01':ld.slice(0,7)+'-01';$('end').value=ld;render()}
 function target(month){const fixed=month==='2026-08'?{val:700,push:500,book:60,arr:60}:{val:1500,push:1200,book:140,arr:90},all=currentTargets();return{...fixed,...(all['*']||{}),...(all[month]||{})}}
 function progress(n,d){return'<div class="progress-track"><div class="progress-fill" style="width:'+Math.max(0,Math.min(100,d?n/d*100:0))+'%"></div></div>'}
 const PAGES=[['overview','总览','经营总览','看清经营的每一步','从日常发生量，读懂团队的经营进展。'],['staff','客服','客服表现','每一份贡献，都看得见','完整查看每位客服的漏斗、分链结构与预约履约。'],['channel','渠道','渠道洞察','看见不同渠道的贡献','保留各渠道完整漏斗，让贡献与差距都有据可查。'],['year','年度','年度视角','把目光放长一些','在月份之间，观察经营规模与结构。'],['profit','盈亏','经营试算','让投入与产出，有据可查','沿用既定单价和成本，查看固定模型下的收支。'],['assets','资产','资产台账','日常设备，也井然有序','保留型号、编号和备注，随备份一起保存。']];
-function navigate(page){if(!PAGES.some(p=>p[0]===page))return;active=page;location.hash=page;render()}
+function navigate(page,updateHash=true){
+ if(!PAGES.some(p=>p[0]===page))return;
+ active=page;
+ if(updateHash&&location.hash!=='#'+page)location.hash=page;
+ render();
+ window.scrollTo(0,0);
+}
 function renderNavigation(){$('main').classList.toggle('overview',active==='overview');const page=PAGES.find(p=>p[0]===active);$('main-title').innerHTML=esc(page[2])+'<span class="title-dot">.</span>';$('crumb').textContent=page[2];$('page-kicker').textContent=page[3];$('page-description').textContent=page[4];$('nav').innerHTML=PAGES.map(([id,name],i)=>'<button type="button" data-page="'+id+'" class="'+(id===active?'active':'')+'" aria-label="'+name+'" aria-current="'+(id===active?'page':'false')+'">'+icon(id)+'<span class="nav-label">'+name+'</span><span class="nav-index" aria-hidden="true">0'+(i+1)+'</span></button>').join('')}
 function table(items,cols,highlight='arr'){
  const total=sum(items);return'<div class="table-wrap"><table class="data-table"><thead><tr><th>对象</th>'+cols.map(([k,n])=>'<th>'+esc(n)+'</th>').join('')+'</tr></thead><tbody>'+items.map(r=>'<tr><td>'+esc(r.name)+'</td>'+cols.map(([k,n,f])=>'<td class="'+(k===highlight?'metric-cell':'')+'">'+(k==='cv'?rate(r.arr,r.val):f?f(r,false):fmt(r[k]))+'</td>').join('')+'</tr>').join('')+'</tbody><tfoot><tr><td>合计</td>'+cols.map(([k,n,f])=>'<td>'+(k==='cv'?rate(total.arr,total.val):f?f(total,true):fmt(total[k]))+'</td>').join('')+'</tr></tfoot></table></div>';
@@ -620,8 +626,12 @@ async function checkUpdate(manual=false){
  }
 }
 $('refresh').onclick=()=>checkUpdate(true);
+history.scrollRestoration='manual';
 const initialPage=location.hash.slice(1);if(PAGES.some(p=>p[0]===initialPage))active=initialPage;
-window.addEventListener('hashchange',()=>{const p=location.hash.slice(1);if(PAGES.some(page=>page[0]===p)&&active!==p){active=p;render()}});
+window.addEventListener('hashchange',()=>{
+ const page=location.hash.slice(1)||'overview';
+ if(page!==active)navigate(page,false);
+});
 matchMedia('(max-width:720px)').addEventListener('change',()=>render());
 initFilters();render();
 if(location.protocol.startsWith('http')){if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});checkUpdate();window.addEventListener('focus',()=>{if(!backupMode)checkUpdate()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!backupMode)checkUpdate()})}
