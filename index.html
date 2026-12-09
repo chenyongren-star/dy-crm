@@ -188,12 +188,25 @@
 .asset-group summary:focus-visible{outline-offset:-3px}
 .asset-model{overflow-wrap:anywhere}
 .asset-model-count{font-size:12px;font-weight:500;color:#506458;white-space:nowrap;font-variant-numeric:tabular-nums}
-.asset-group .data-table{table-layout:fixed;text-align:left}
-.asset-group .data-table :is(th,td){padding:8px 12px;white-space:normal;overflow-wrap:anywhere;text-align:left}
-.asset-group .data-table :is(th,td):first-child{position:static;width:30%}
-.asset-group .data-table :is(th,td):nth-child(2){width:15%}
-.asset-group .data-table tbody tr:last-child td{border-bottom:0}
+.asset-views{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 11px}
+.asset-views .periods{width:auto;margin:0;padding:0;border:0;background:#f1f5ed;border-radius:7px}
+.asset-device-table{table-layout:fixed;text-align:left}
+.asset-number-list{overflow:hidden;border:1px solid #e0e7dc;border-radius:9px}
+.asset-actions-cell{width:60px}
+.asset-manage{font-size:12px;color:var(--forest);min-height:30px;padding:3px 4px;white-space:nowrap}
+.asset-dialog-tools{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.asset-dialog-tools button{min-height:36px}
+.asset-danger{color:#a34a39}
+.asset-device-identity{margin:0 0 12px;overflow-wrap:anywhere;font-size:14px}
+.asset-device-table :is(th,td){padding:8px 12px;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.asset-device-table :is(th,td):first-child{position:static;width:30%}
+.asset-device-table :is(th,td):nth-child(2){width:15%}
+.asset-number-table :is(th,td):first-child{width:25%}
+.asset-number-table :is(th,td):nth-child(2){width:24%}
+.asset-number-table :is(th,td):nth-child(3){width:14%}
+.asset-device-table tbody tr:last-child td{border-bottom:0}
 .asset-dialog .detail-grid{grid-template-columns:minmax(0,1fr) minmax(70px,110px);margin:12px 0}
+.asset-edit-dialog .detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .asset-dialog .asset-note-field{grid-column:1/-1}
 .asset-dialog .notice{margin:10px 0}
 @media(max-width:720px){
@@ -203,8 +216,13 @@
  .asset-count strong{font-size:16px}
  .asset-search{font-size:16px;margin-bottom:10px}
  .asset-group summary{padding:8px 10px;gap:8px;min-height:43px}
- .asset-group .data-table :is(th,td){font-size:11px;padding:7px 8px}
- .asset-group .data-table :is(th,td):first-child{width:35%}
+ .asset-device-table :is(th,td){font-size:11px;padding:7px 8px}
+ .asset-device-table :is(th,td):first-child{width:35%}
+ .asset-number-table :is(th,td):first-child{width:26%}
+ .asset-number-table :is(th,td):nth-child(2){width:24%}
+ .asset-actions-cell{width:44px}
+ .asset-device-table .asset-actions-cell{padding-inline:3px}
+ .asset-manage{min-height:34px;padding-inline:3px}
 }
 </style>
 </head>
@@ -283,8 +301,12 @@ const published=window.__DY_SEED__;
 let data=published,backupMode=false,backupTargets=null,active='overview',metric='arr',trendMetric='val',reportText='';
 let profitMode='month';
 const profitPeriods={month:'',year:''};
-let assetQuery='', assetExpanded='';
-let assets=readStore('wb_medicrm_assets_v1',null);
+const ASSET_STORE='wb_medicrm_assets_v1';
+const ASSET_RETIRED='已淘汰';
+const assetOrder=new Intl.Collator('zh-CN',{numeric:true,sensitivity:'base'});
+let assetQuery='', assetExpanded='',assetView='model',assetArchive=false;
+let assets=readStore(ASSET_STORE,null);
+let assetRevision=JSON.stringify(assets);
 if(!Array.isArray(assets))assets=[['红米9A',5],['红米note8',21],['荣耀畅玩20',1],['红米8',3],['红米10A',5],['红米Note13pro',8],['红米13',2],['红米13 5G',2],['红米note13',7],['红米note10A',1]].flatMap(([model,n])=>Array.from({length:n},()=>({model,status:'在用'}))).map((a,i)=>({...a,id:i+1,sn:'DY-SJ-'+String(i+1).padStart(3,'0')}));
 const initialAssets=structuredClone(assets);
 const currentTargets=()=>backupTargets??readStore('dy_target_v1',{});
@@ -508,58 +530,123 @@ function profitStaffSummary(f,months){
  return'<section class="panel profit-summary">'+panelHead('人员 / 收支对比','客服盈亏汇总',f.start+' — '+f.end+' · '+(f.org?esc(f.org):'全部渠道')+' · 始终展示四位客服')+'<div class="table-wrap" tabindex="0" role="region" aria-label="四位客服盈亏汇总，可横向滑动"><table class="data-table"><thead><tr><th scope="col">客服</th>'+columns.map(([,label])=>'<th scope="col">'+label+'</th>').join('')+'<th scope="col">估算收入</th><th scope="col">固定成本</th><th scope="col">试算盈亏</th></tr></thead><tbody>'+items.map(r=>cells(r,1)).join('')+'</tbody><tfoot>'+cells(total,STAFF.length,true)+'</tfoot></table></div><p class="table-caption">本点到诊 × ¥2,100 ＋ 推出到诊 × ¥1,050 ＝ 估算收入；每人每月固定成本 ¥10,000，所选期间计 '+months+' 个月，不足整月仍按整月计算。到诊沿用历史业绩折算，盈亏为固定模型试算，不含退款及其他费用。<br>本表跟随日期和渠道筛选，始终显示四位客服及团队合计；选择单人时，上方展示个人试算，本表标记当前人员。'+(f.org?' 当前渠道仅筛选收入，成本仍保留每人完整固定成本，未向渠道分摊。':'')+'</p></section>';
 }
 function profitPage(s,f){const a=f.start.slice(0,7),b=f.end.slice(0,7),months=(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5)-+a.slice(5))+1,people=f.staff?1:STAFF.length,cost=months*people*10000,local=s.arr_local*2100,push=s.arr_push*1050,income=local+push;reportText='DY 日报经营汇总\n'+$('period-label').textContent+'\n有效 '+fmt(s.val)+'，推出转潜 '+fmt(s.push)+'，预约 '+fmt(s.book)+'，到诊 '+fmt(s.arr)+'\n总转化 '+rate(s.arr,s.val)+'\n固定模型收入 '+money(income)+'，成本 '+money(cost)+'，差额 '+money(income-cost);return'<section class="finance-hero"><div><p class="eyebrow">试算盈亏</p><div class="number">'+money(income-cost)+'</div><p class="small">'+(f.end===latest()?'收入统计截至 '+f.end+' · 成本按整月计':f.start+' — '+f.end)+'</p></div><div class="finance-pair"><div><span>估算收入</span><b>'+money(income)+'</b></div><div><span>固定成本</span><b>'+money(cost)+'</b></div></div></section>'+profitStaffSummary(f,months)+'<div class="rank-grid"><section class="panel">'+panelHead('收入 / 构成','到诊带来的模型收入','','<button id="report" class="text-button" type="button">查看汇总文本 '+icon('diagonal')+'</button>')+'<div class="money-row"><div>本点到诊<small>'+fmt(s.arr_local)+' × ¥2,100</small></div><span class="number">'+money(local)+'</span></div><div class="money-row"><div>推出到诊<small>'+fmt(s.arr_push)+' × ¥1,050</small></div><span class="number">'+money(push)+'</span></div><div class="money-row"><div>合计收入</div><span class="number">'+money(income)+'</span></div></section><section class="panel">'+panelHead('成本 / 假设','看清试算的边界')+'<div class="money-row"><div>固定成本<small>'+people+'人 × '+months+'个月 × ¥10,000</small></div><span class="number">'+money(cost)+'</span></div><p class="model-note">日期范围不足整月时，成本仍按整月计算，不按天折算。<br>本模型不含退款及其他费用。'+(f.org?'<br>当前按渠道筛选收入；成本仍按所选人员计算，未向渠道分摊。':'')+'</p></section></div>'}
-function assetGroups(query=''){
+function assetRows(){
+ return assets.map((item,index)=>({item,index})).filter(({item})=>(item.status===ASSET_RETIRED)===assetArchive);
+}
+function assetModel(item){return item.model||'未填写型号'}
+function assetGroups(rows){
  const groups=new Map();
- const searchText=value=>String(value??'').toLocaleLowerCase().replace(/\s+/g,'');
- const term=searchText(query);
- for(const item of assets){
-  const model=item.model||'未填写型号';
-  const note=item.note??item.remark;
-  if(term&&![model,item.sn,note].some(value=>searchText(value).includes(term)))continue;
+ for(const row of rows){
+  const model=assetModel(row.item);
   if(!groups.has(model))groups.set(model,[]);
-  groups.get(model).push(item);
+  groups.get(model).push(row);
  }
- return [...groups].sort(([model],[other])=>model.localeCompare(other,'zh-CN',{numeric:true}));
+ return [...groups].sort(([a],[b])=>assetOrder.compare(a,b));
+}
+function assetTable(rows,model=''){
+ const numbered=!model, label=model?model+'设备':'按编号查看设备';
+ const entries=[...rows].sort((a,b)=>assetOrder.compare(a.item.sn??'',b.item.sn??'')).map(({item,index})=>{
+  const manage='<button type="button" class="asset-manage" data-asset-index="'+index+'" aria-label="管理设备 '+esc(item.sn)+'">更多</button>';
+  return '<tr><td>'+esc(item.sn)+'</td>'+(numbered?'<td>'+esc(assetModel(item))+'</td>':'')+'<td>'+esc(item.status)+'</td><td>'+esc(item.note??item.remark)+'</td><td class="asset-actions-cell">'+manage+'</td></tr>';
+ }).join('');
+ return '<table class="data-table asset-device-table'+(numbered?' asset-number-table':'')+'" aria-label="'+esc(label)+'"><thead><tr><th scope="col">编号</th>'+(numbered?'<th scope="col">型号</th>':'')+'<th scope="col">状态</th><th scope="col">备注</th><th scope="col" class="asset-actions-cell">操作</th></tr></thead><tbody>'+entries+'</tbody></table>';
 }
 function assetResults(){
- const groups=assetGroups(assetQuery);
- if(!groups.length)return '<p class="small asset-empty">'+(assetQuery.trim()?'找不到匹配的设备':'台账还没有设备')+'</p>';
- return groups.map(([model,items])=>{
-  const open=assetQuery.trim()||model===assetExpanded?' open':'';
-  const entries=items.map(item=>'<tr><td>'+esc(item.sn)+'</td><td>'+esc(item.status)+'</td><td>'+esc(item.note??item.remark)+'</td></tr>').join('');
-  return '<details class="asset-group"'+open+'><summary><span class="asset-model">'+esc(model)+'</span><span class="asset-model-count">'+fmt(items.length)+' 台</span></summary><table class="data-table" aria-label="'+esc(model)+'设备"><thead><tr><th scope="col">编号</th><th scope="col">状态</th><th scope="col">备注</th></tr></thead><tbody>'+entries+'</tbody></table></details>';
+ const search=value=>String(value??'').toLocaleLowerCase().replace(/\s+/g,'');
+ const term=search(assetQuery);
+ const rows=assetRows().filter(({item})=>!term||[assetModel(item),item.sn,item.note??item.remark].some(value=>search(value).includes(term)));
+ if(!rows.length)return '<p class="small asset-empty">'+(term?'找不到匹配的设备':assetArchive?'暂无已淘汰设备':'台账还没有设备')+'</p>';
+ if(assetView==='serial')return '<div class="asset-number-list">'+assetTable(rows)+'</div>';
+ return assetGroups(rows).map(([model,items])=>{
+  const open=term||model===assetExpanded?' open':'';
+  return '<details class="asset-group"'+open+'><summary><span class="asset-model">'+esc(model)+'</span><span class="asset-model-count">'+fmt(items.length)+' 台</span></summary>'+assetTable(items,model)+'</details>';
  }).join('');
 }
 function assetsPage(){
- return '<section class="panel asset-inventory" aria-label="设备台账"><div class="asset-toolbar"><p class="asset-count"><strong>'+fmt(assets.length)+'</strong> 台设备 · <strong>'+fmt(assetGroups().length)+'</strong> 种型号</p><button id="asset-add" class="solid-button" type="button">新增设备</button></div><label class="sr-only" for="asset-search">搜索设备</label><input id="asset-search" class="asset-search" type="search" placeholder="搜索型号、设备编号或备注" value="'+esc(assetQuery)+'"><div id="asset-results">'+assetResults()+'</div></section>';
+ const rows=assetRows(),model=assetView==='model';
+ const count='<p class="asset-count"><strong>'+fmt(rows.length)+'</strong> '+(assetArchive?'台已淘汰':'台设备')+' · <strong>'+fmt(assetGroups(rows).length)+'</strong> 种型号</p>';
+ const tabs='<div class="asset-views"><div class="periods" role="group" aria-label="设备查看方式"><button type="button" data-asset-view="model" aria-pressed="'+model+'" class="'+(model?'active':'')+'">按型号</button><button type="button" data-asset-view="serial" aria-pressed="'+!model+'" class="'+(!model?'active':'')+'">按编号</button></div><button id="asset-history" class="text-button" type="button">'+(assetArchive?'返回现有设备':'已淘汰')+'</button></div>';
+ const search='<label class="sr-only" for="asset-search">搜索设备</label><input id="asset-search" class="asset-search" type="search" placeholder="搜索型号、设备编号或备注" value="'+esc(assetQuery)+'">';
+ return '<section class="panel asset-inventory" aria-label="设备台账"><div class="asset-toolbar">'+count+'<button id="asset-add" class="solid-button" type="button">新增设备</button></div>'+tabs+search+'<div id="asset-results">'+assetResults()+'</div></section>';
 }
-function openAssetForm(){
- openDialog('新增设备','<form id="asset-form" class="asset-dialog"><div class="detail-grid"><label>手机型号<input id="asset-model" placeholder="例如 红米 Note 8" required maxlength="80" autofocus></label><label>数量<input id="asset-qty" type="number" min="1" max="500" value="1" required></label><label class="asset-note-field">备注（可选）<input id="asset-note" maxlength="200"></label></div><p id="asset-error" class="notice error" role="status" hidden></p><div class="dialog-actions"><button class="solid-button" type="submit">新增设备</button></div></form>');
+function finishAssetChange(updated,model,newDevice=false){
+ const error=$('asset-error');
+ if(!backupMode){
+  const current=readStore(ASSET_STORE,null);
+  if(JSON.stringify(current)!==assetRevision){
+   error.textContent='台账已在另一个页面更新，请刷新后再试。';
+   error.hidden=false;
+   return;
+  }
+  if(!saveStore(ASSET_STORE,updated)){
+   error.textContent='浏览器未能保存本次修改，请检查存储空间后重试。';
+   error.hidden=false;
+   return;
+  }
+  assetRevision=JSON.stringify(updated);
+ }
+ assets=updated;
+ assetExpanded=model;
+ if(newDevice){assetArchive=false;assetQuery=''}
+ $('dialog').close();
+ render();
+}
+function assetSerialKey(value){return String(value??'').trim().toUpperCase()}
+function openAssetForm(index=null){
+ const item=assets[index], editing=!!item;
+ const fields=editing?'<label>设备编号<input id="asset-sn" value="'+esc(item.sn)+'" maxlength="80" required></label>':'<label>数量<input id="asset-qty" type="number" min="1" max="500" value="1" required></label>';
+ openDialog(editing?'编辑设备':'新增设备','<form id="asset-form" class="asset-dialog'+(editing?' asset-edit-dialog':'')+'"><div class="detail-grid"><label>手机型号<input id="asset-model" value="'+esc(item?.model)+'" required maxlength="80" autofocus></label>'+fields+'<label class="asset-note-field">备注（可选）<input id="asset-note" value="'+esc(item?.note??item?.remark)+'" maxlength="200"></label></div><p id="asset-error" class="notice error" role="status" hidden></p><div class="dialog-actions"><button class="solid-button" type="submit">'+(editing?'保存修改':'新增设备')+'</button></div></form>');
  $('asset-form').onsubmit=event=>{
   event.preventDefault();
-  const model=$('asset-model').value.trim(), quantity=Number($('asset-qty').value), note=$('asset-note').value.trim();
+  const model=$('asset-model').value.trim(), note=$('asset-note').value.trim();
   const error=$('asset-error');
-  if(!model||!Number.isInteger(quantity)||quantity<1||quantity>500){
-   error.textContent=model?'数量须为 1 至 500 的整数。':'请输入手机型号。';
-   error.hidden=false;
+  const serials=new Set(assets.filter((_,position)=>position!==index).map(device=>assetSerialKey(device.sn)));
+  const sn=editing?$('asset-sn').value.trim():'';
+  const quantity=editing?1:Number($('asset-qty').value);
+  let issue='';
+  if(!model)issue='请输入手机型号。';
+  else if(editing&&!sn)issue='请输入设备编号。';
+  else if(editing&&serials.has(assetSerialKey(sn)))issue='这个设备编号已存在，请换一个。';
+  else if(!Number.isInteger(quantity)||quantity<1||quantity>500)issue='数量须为 1 至 500 的整数。';
+  if(issue){error.textContent=issue;error.hidden=false;return}
+  if(editing){
+   finishAssetChange(assets.map((device,position)=>position===index?{...device,model,sn,note}:device),model);
    return;
   }
-  const next=assets.reduce((largest,item)=>Math.max(largest,Number(item.id)||0),0)+1;
-  const added=Array.from({length:quantity},(_,index)=>{
-   const id=next+index;
-   return {id,sn:'DY-SJ-'+String(id).padStart(3,'0'),model,status:'在用',note};
-  });
-  const updated=assets.concat(added);
-  if(!backupMode&&!saveStore('wb_medicrm_assets_v1',updated)){
-   error.textContent='浏览器未能保存设备。请检查浏览器存储权限后重试。';
-   error.hidden=false;
-   return;
+  let id=assets.reduce((largest,device)=>Math.max(largest,Number(device.id)||0),0);
+  const added=[];
+  for(let i=0;i<quantity;i++){
+   let number;
+   do{
+    id++;
+    number='DY-SJ-'+String(id).padStart(3,'0');
+   }while(serials.has(assetSerialKey(number)));
+   added.push({id,sn:number,model,status:'在用',note});
   }
-  assets=updated;
-  assetQuery='';
-  assetExpanded=model;
-  $('dialog').close();
-  render();
+  finishAssetChange(assets.concat(added),model,true);
+ };
+}
+function assetIdentity(item){
+ return '<p class="asset-device-identity"><strong>'+esc(assetModel(item))+'</strong> · '+esc(item.sn)+'</p>';
+}
+function openAssetActions(index){
+ const item=assets[index];
+ if(!item)return;
+ const retired=item.status===ASSET_RETIRED;
+ const error='<p id="asset-error" class="notice error" role="status" hidden></p>';
+ openDialog('设备操作',assetIdentity(item)+error+'<div class="asset-dialog-tools"><button id="asset-edit" type="button" class="solid-button">编辑</button><button id="asset-retire" type="button" class="text-button">'+(retired?'恢复使用':'标记淘汰')+'</button><button id="asset-delete" type="button" class="text-button asset-danger">删除</button></div>');
+ $('asset-edit').onclick=()=>openAssetForm(index);
+ $('asset-retire').onclick=()=>{
+  const {previousStatus,...device}=item;
+  const updated=retired?{...device,status:previousStatus||'在用'}:{...device,previousStatus:device.status,status:ASSET_RETIRED};
+  finishAssetChange(assets.map((row,position)=>position===index?updated:row),assetModel(item));
+ };
+ $('asset-delete').onclick=()=>{
+  openDialog('确认删除设备',assetIdentity(item)+error+'<div class="asset-dialog-tools"><button id="asset-cancel-delete" type="button" class="text-button">取消</button><button id="asset-confirm-delete" type="button" class="text-button asset-danger">确认删除</button></div>');
+  $('asset-cancel-delete').onclick=()=>openAssetActions(index);
+  $('asset-confirm-delete').onclick=()=>{
+   finishAssetChange(assets.filter((_,position)=>position!==index),assetModel(item));
+  };
  };
 }
 
@@ -617,7 +704,15 @@ function render(){
 }
 function editGoal(){const month=selection().end.slice(0,7),t=target(month);openDialog('设置 '+month+' 月度目标','<p class="small">'+(backupMode?'当前为临时备份查看，本次修改不保存。':'只调整当前浏览器的目标展示，不修改发布数据。')+'</p><form id="goal-form"><div class="detail-grid">'+[['val','有效线索'],['push','推出转潜'],['book','预约'],['arr','到诊']].map(([k,n])=>'<label>'+n+'<input name="'+k+'" type="number" min="0" step="1" required value="'+Number(t[k])+'"></label>').join('')+'</div><div class="dialog-actions"><button class="solid-button" type="submit">保存目标</button></div></form>');$('goal-form').onsubmit=e=>{e.preventDefault();const values=Object.fromEntries(new FormData(e.target));if(Object.values(values).some(v=>!Number.isInteger(+v)||+v<0))return;const all=currentTargets();all[month]=Object.fromEntries(Object.entries(values).map(([k,v])=>[k,+v]));if(backupMode?(backupTargets=all,true):saveStore('dy_target_v1',all)){$('dialog').close();render()}}}
 function bindView(){if($('metric'))$('metric').onchange=e=>{metric=e.target.value;render()};if($('edit-goal'))$('edit-goal').onclick=editGoal;if($('report'))$('report').onclick=()=>{openDialog('经营汇总文本','<textarea readonly aria-label="经营汇总文本" id="report-text"></textarea>');$('report-text').value=reportText};if($('asset-add')){
- $('asset-add').onclick=openAssetForm;
+ $('asset-add').onclick=()=>openAssetForm();
+ $('asset-history').onclick=()=>{assetArchive=!assetArchive;assetQuery='';assetExpanded='';render()};
+ document.querySelectorAll('[data-asset-view]').forEach(button=>{
+  button.onclick=()=>{assetView=button.dataset.assetView;render()};
+ });
+ $('asset-results').onclick=event=>{
+  const button=event.target.closest('[data-asset-index]');
+  if(button)openAssetActions(Number(button.dataset.assetIndex));
+ };
  $('asset-search').oninput=event=>{
   assetQuery=event.target.value;
   $('asset-results').innerHTML=assetResults();
@@ -773,14 +868,18 @@ $('reset-filters').onclick=()=>{initFilters();render()};
 function download(name,obj){const url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 $('export').onclick=()=>download('DY日报完整备份_'+today()+'.json',{schemaVersion:1,exportedAt:new Date().toISOString(),seed:data,assets,targets:currentTargets(),sourceMode:backupMode?'local-preview':'published'});
 $('open-backup').onclick=()=>$('backup-file').click();
-$('backup-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const incoming=JSON.parse(await file.text()),candidate=incoming.seed||(Array.isArray(incoming.records)?{v:'local-backup',records:incoming.records,cs:incoming.cs||[]}:null);if(!candidate||!Array.isArray(candidate.records)||!Array.isArray(candidate.cs))throw Error('文件缺少records/cs');candidate.records.forEach(r=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||Number.isNaN(Date.parse(r.date+'T12:00:00Z'))||new Date(r.date+'T12:00:00Z').toISOString().slice(0,10)!==r.date||!r.org||!r.staff||FIELDS.some(k=>r[k]!=null&&(!Number.isFinite(r[k])||r[k]<0)))throw Error('日期、数据结构或数字无效')});if(incoming.assets!=null&&(!Array.isArray(incoming.assets)||incoming.assets.some(a=>!a||typeof a.model!=='string'||!Number.isFinite(+a.id))))throw Error('资产结构无效');if(incoming.targets!=null&&(typeof incoming.targets!=='object'||Array.isArray(incoming.targets)||Object.values(incoming.targets).some(t=>!t||typeof t!=='object'||Object.values(t).some(v=>!Number.isFinite(v)||v<0))))throw Error('目标结构无效');data=candidate;assets=incoming.assets??structuredClone(initialAssets);backupTargets=incoming.targets??{};backupMode=true;initFilters();showMessage('正在临时查看备份，包含全部统计字段、资产和目标；本次修改不保存，刷新回到发布快照。');render()}catch(err){showMessage('备份未打开：'+err.message,true)}finally{e.target.value=''}};
+$('backup-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const incoming=JSON.parse(await file.text()),candidate=incoming.seed||(Array.isArray(incoming.records)?{v:'local-backup',records:incoming.records,cs:incoming.cs||[]}:null);if(!candidate||!Array.isArray(candidate.records)||!Array.isArray(candidate.cs))throw Error('文件缺少records/cs');candidate.records.forEach(r=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||Number.isNaN(Date.parse(r.date+'T12:00:00Z'))||new Date(r.date+'T12:00:00Z').toISOString().slice(0,10)!==r.date||!r.org||!r.staff||FIELDS.some(k=>r[k]!=null&&(!Number.isFinite(r[k])||r[k]<0)))throw Error('日期、数据结构或数字无效')});if(incoming.assets!=null&&(!Array.isArray(incoming.assets)||incoming.assets.some(a=>!a||typeof a.model!=='string'||!Number.isFinite(+a.id))))throw Error('资产结构无效');if(incoming.targets!=null&&(typeof incoming.targets!=='object'||Array.isArray(incoming.targets)||Object.values(incoming.targets).some(t=>!t||typeof t!=='object'||Object.values(t).some(v=>!Number.isFinite(v)||v<0))))throw Error('目标结构无效');data=candidate;assets=incoming.assets??structuredClone(initialAssets);assetQuery=assetExpanded='';assetArchive=false;backupTargets=incoming.targets??{};backupMode=true;initFilters();showMessage('正在临时查看备份，包含全部统计字段、资产和目标；本次修改不保存，刷新回到发布快照。');render()}catch(err){showMessage('备份未打开：'+err.message,true)}finally{e.target.value=''}};
 function openUpdateDetails(status){
  const fields=['fresh','ingested-at','published-at'].map(id=>$(id).textContent).filter(Boolean);
  openDialog('更新详情','<p class="small">'+esc(status)+'</p><ul class="update-details">'+fields.map(text=>'<li>'+esc(text)+'</li>').join('')+'</ul>');
 }
 async function checkUpdate(manual=false){
  if(backupMode){
-  data=published;backupMode=false;backupTargets=null;assets=readStore('wb_medicrm_assets_v1',structuredClone(initialAssets));
+  data=published;backupMode=false;backupTargets=null;
+  const saved=readStore(ASSET_STORE,null);
+  assetRevision=JSON.stringify(saved);
+  assets=Array.isArray(saved)?saved:structuredClone(initialAssets);
+  assetQuery=assetExpanded='';assetArchive=false;
   initFilters();showMessage('已回到当前发布快照。');render();return;
  }
  const preview=['127.0.0.1','localhost'].includes(location.hostname);
