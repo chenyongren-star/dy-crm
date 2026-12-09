@@ -224,6 +224,22 @@
  .asset-device-table .asset-actions-cell{padding-inline:3px}
  .asset-manage{min-height:34px;padding-inline:3px}
 }
+.annual-trend .panel-number:empty,.annual-month-detail .panel-number:empty{display:none}
+.annual-trend .year-bars{min-height:154px;padding:4px 0 0;gap:clamp(2px,1vw,14px);overflow:visible}
+.annual-trend .year-item{height:150px;min-width:0;gap:4px}
+.annual-trend .year-item b{font-size:clamp(8px,2.35vw,12px);line-height:1.35}
+.annual-trend .year-bar{max-width:54px;background:#8fb29a}
+.annual-trend .year-item:last-child .year-bar{background:var(--forest)}
+.annual-trend .year-item .year-bar-empty{min-height:0;background:transparent}
+.annual-month-detail .table-wrap{border:1px solid #e0e7dc;border-radius:9px}
+.annual-month-detail .data-table{min-width:790px}
+.annual-month-detail .data-table :is(th,td){padding:9px 6px}
+.annual-month-detail .data-table :is(th,td):first-child{padding-inline:8px}
+@media(max-width:720px){
+ .annual-trend .year-bars{gap:2px}
+ .annual-month-detail{padding:13px 10px}
+ .annual-month-detail .data-table :is(th,td){padding:8px 5px}
+}
 </style>
 </head>
 <body>
@@ -299,6 +315,7 @@ function readStore(key,fallback){try{return JSON.parse(localStorage.getItem(key)
 function saveStore(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{showMessage('浏览器无法保存本机设置，请先导出备份。',true);return false}}
 const published=window.__DY_SEED__;
 let data=published,backupMode=false,backupTargets=null,active='overview',metric='arr',trendMetric='val',reportText='';
+let yearMetric='arr_local';
 let profitMode='month';
 const profitPeriods={month:'',year:''};
 const ASSET_STORE='wb_medicrm_assets_v1';
@@ -384,8 +401,8 @@ function navigate(page,updateHash=true){
  window.scrollTo(0,0);
 }
 function renderNavigation(){$('main').classList.toggle('overview',active==='overview');const page=PAGES.find(p=>p[0]===active);$('main-title').innerHTML=esc(page[2])+'<span class="title-dot">.</span>';$('crumb').textContent=page[2];$('page-kicker').textContent=page[3];$('page-description').textContent=page[4];$('nav').innerHTML=PAGES.map(([id,name],i)=>'<button type="button" data-page="'+id+'" class="'+(id===active?'active':'')+'" aria-label="'+name+'" aria-current="'+(id===active?'page':'false')+'">'+icon(id)+'<span class="nav-label">'+name+'</span><span class="nav-index" aria-hidden="true">0'+(i+1)+'</span></button>').join('')}
-function table(items,cols,highlight='arr'){
- const total=sum(items);return'<div class="table-wrap"><table class="data-table"><thead><tr><th>对象</th>'+cols.map(([k,n])=>'<th>'+esc(n)+'</th>').join('')+'</tr></thead><tbody>'+items.map(r=>'<tr><td>'+esc(r.name)+'</td>'+cols.map(([k,n,f])=>'<td class="'+(k===highlight?'metric-cell':'')+'">'+(k==='cv'?rate(r.arr,r.val):f?f(r,false):fmt(r[k]))+'</td>').join('')+'</tr>').join('')+'</tbody><tfoot><tr><td>合计</td>'+cols.map(([k,n,f])=>'<td>'+(k==='cv'?rate(total.arr,total.val):f?f(total,true):fmt(total[k]))+'</td>').join('')+'</tr></tfoot></table></div>';
+function table(items,cols,highlight='arr',firstColumn='对象'){
+ const total=sum(items);return'<div class="table-wrap"><table class="data-table"><thead><tr><th>'+esc(firstColumn)+'</th>'+cols.map(([k,n])=>'<th>'+esc(n)+'</th>').join('')+'</tr></thead><tbody>'+items.map(r=>'<tr><td>'+esc(r.name)+'</td>'+cols.map(([k,n,f])=>'<td class="'+(k===highlight?'metric-cell':'')+'">'+(k==='cv'?rate(r.arr,r.val):f?f(r,false):fmt(r[k]))+'</td>').join('')+'</tr>').join('')+'</tbody><tfoot><tr><td>合计</td>'+cols.map(([k,n,f])=>'<td>'+(k==='cv'?rate(total.arr,total.val):f?f(total,true):fmt(total[k]))+'</td>').join('')+'</tr></tfoot></table></div>';
 }
 function panelHead(number,title,sub='',action=''){return'<div class="panel-header"><div><p class="panel-number">'+number+'</p><h2>'+title+'</h2>'+(sub?'<p class="small">'+sub+'</p>':'')+'</div>'+action+'</div>'}
 function renderKpis(rows,days,hasQuality){
@@ -522,7 +539,53 @@ function annualQuality(f){
  const body=months.map(month=>'<tr><th scope="row">'+Number(month.slice(5))+'月</th>'+qualityCells(qualitySum(groups.get(month)))+'</tr>').join('');
  return header+'<div class="table-wrap"><table class="data-table" aria-labelledby="annual-quality-title"><thead><tr><th scope="col">月份</th><th scope="col">总线索</th><th scope="col"><span>微信</span><span>通过</span></th><th scope="col"><span>微信</span><span>通过率</span></th><th scope="col">有效线索</th><th scope="col">有效率</th></tr></thead><tbody>'+body+'</tbody><tfoot><tr><th scope="row">合计</th>'+qualityCells(qualitySum(rows))+'</tr></tfoot></table></div></section>';
 }
-function yearPage(f,base){const year=f.start.slice(0,4),months=[...new Set(base.map(r=>r.date.slice(0,7)))].sort(),items=months.map(m=>({name:m,...sum(base.filter(r=>r.date.startsWith(m)))})),max=Math.max(1,...items.map(r=>r[metric])),splitOK=items.every(r=>r.name>='2026-10'),sf=k=>(r,isTotal)=>(isTotal?splitOK:r.name>='2026-10')?fmt(r[k]):'—',rf=(n,d)=>(r,isTotal)=>(isTotal?splitOK:r.name>='2026-10')?rate(r[n],r[d]):'—',splitNote=items.filter(r=>r.name<'2026-10'&&r.push).map(r=>Number(r.name.slice(5))+'月 '+fmt(r.push)).join('、');return'<section class="panel">'+panelHead('年度 / 月份分布',year+' 年 · '+LABELS[metric],f.cutoff?'年度累计 · 数据截至 '+f.cutoff:'所选年份暂无数据',metricPicker())+'<div class="year-bars">'+items.map(r=>'<div class="year-item"><b>'+fmt(r[metric])+'</b><div class="year-bar" style="height:'+Math.max(2,r[metric]/max*145)+'px"></div><span>'+Number(r.name.slice(5))+'月</span></div>').join('')+'</div><div style="height:22px"></div>'+table(items,[['val','有效'],['push_local','本点转潜',sf('push_local')],['lcv','本点转化',rf('arr_local','push_local')],['push','推出转潜',sf('push')],['pcv','推出转化',rf('arr_push','push')],['push_none','未转潜',sf('push_none')],['book','预约'],['arr','到诊'],['cv','总转化']],metric)+'<p class="table-caption">本表与上方指标、图表使用相同年度范围。本点转化＝本点到诊÷本点转潜，推出转化＝推出到诊÷推出转潜，两者与总转化（到诊÷有效）分母不同，不可横向比较。本点/推出/未转潜自 2026-10 起才有拆分数据'+(splitNote?'（此前转潜合计：'+splitNote+'，未做拆分）':'')+'，故未拆分处显示为 —。'+RATIO_NOTE+'</p></section>'}
+const YEAR_METRICS=[
+ ['arr_local','本点到诊'],['arr_push','推出到诊'],['arr','到诊合计'],
+ ['book','预约合计'],['val','有效线索'],['push','推出转潜']
+];
+function yearPage(f,base){
+ const grouped=new Map();
+ for(const row of base){
+  const month=row.date.slice(0,7);
+  if(!grouped.has(month))grouped.set(month,[]);
+  grouped.get(month).push(row);
+ }
+ const qualityMonths=new Set(qualityRows(f).map(row=>row.date.slice(0,7)));
+ const year=f.start.slice(0,4);
+ const timeline=Array.from({length:f.cutoff?Number(f.cutoff.slice(5,7)):0},(_,index)=>{
+  const month=year+'-'+String(index+1).padStart(2,'0'), rows=grouped.get(month)||[];
+  const active=qualityMonths.has(month)||rows.some(r=>r.val||r.push||r.book||r.arr);
+  const arriveSplit=rows.every(r=>{
+   if(!r.arr&&!r.arr_local&&!r.arr_push)return true;
+   return r.arr_local!=null&&r.arr_push!=null&&Math.abs(Number(r.arr||0)-Number(r.arr_local)-Number(r.arr_push))<1e-9;
+  });
+  const bookSplit=rows.every(r=>!r.book||(r.book_local!=null&&r.book_push!=null));
+  return {name:month,active,arriveSplit,bookSplit,...sum(rows)};
+ });
+ const items=timeline.filter(row=>row.active);
+ const arrivalMode=yearMetric==='arr_local'||yearMetric==='arr_push';
+ const values=timeline.map(row=>row.active&&(!arrivalMode||row.arriveSplit)?row[yearMetric]:null);
+ const max=Math.max(1,...values.map(value=>value??0));
+ const metricName=YEAR_METRICS.find(([key])=>key===yearMetric)[1];
+ const picker='<label class="metric-select"><span>查看指标</span><select id="year-metric" aria-label="月度趋势指标">'+YEAR_METRICS.map(([key,label])=>'<option value="'+key+'"'+(key===yearMetric?' selected':'')+'>'+label+'</option>').join('')+'</select></label>';
+ const bars=timeline.length?'<div class="year-bars" role="list" aria-label="'+metricName+'月度趋势">'+timeline.map((row,index)=>{
+  const value=values[index], month=Number(row.name.slice(5))+'月', label=value===null?'—':fmt(value);
+  const height=value===null?0:Math.max(2,value/max*110);
+  return '<div class="year-item" role="listitem" aria-label="'+month+' '+label+'"><b>'+label+'</b><div aria-hidden="true" class="year-bar'+(value===null?' year-bar-empty':'')+'" style="height:'+height+'px"></div><span>'+month+'</span></div>';
+ }).join('')+'</div>':'';
+ const chart= '<section class="panel annual-trend">'+panelHead('', '月度趋势', f.cutoff?year+' 年 · 数据截至 '+f.cutoff:'所选年份暂无数据',picker)+bars+'</section>';
+ const transferKnown=row=>row.name>='2026-10';
+ const display=(key,available)=>(row,total)=>(total?items.length>0&&items.every(available):available(row))?fmt(row[key]):'—';
+ const conversion=(n,d)=>(row,total)=>(total?items.length>0&&items.every(r=>transferKnown(r)&&r.arriveSplit):transferKnown(row)&&row.arriveSplit)?rate(row[n],row[d]):'—';
+ const cols=[
+  ['val','有效'],
+  ['push_local','本点转潜',display('push_local',transferKnown)],['book_local','本点预约',display('book_local',row=>row.bookSplit)],['arr_local','本点到诊',display('arr_local',row=>row.arriveSplit)],['lcv','本点转化',conversion('arr_local','push_local')],
+  ['push','推出转潜'],['book_push','推出预约',display('book_push',row=>row.bookSplit)],['arr_push','推出到诊',display('arr_push',row=>row.arriveSplit)],['pcv','推出转化',conversion('arr_push','push')],
+  ['push_none','未转潜',display('push_none',transferKnown)],['book','预约合计'],['arr','到诊合计'],['cv','总转化']
+ ];
+ const detail='<section class="panel annual-month-detail">'+panelHead('','月度分链明细')+(items.length?table(items,cols,yearMetric,'月份')+'<p class="table-caption">分链转化＝该链到诊÷该链转潜；总转化＝到诊合计÷有效。2026 年 10 月以前，「推出转潜」沿用旧转潜合计。'+RATIO_NOTE+'</p>':'<p class="small">所选范围暂无月度业务数据。</p>')+'</section>';
+ return chart+detail;
+}
 function profitStaffSummary(f,months){
  const rows=scopedRows({...f,staff:''}),items=STAFF.map(name=>({name,...sum(rows.filter(r=>r.staff===name))})),cost=months*10000;
  const total={name:'团队合计',...sum(items)},columns=[['arr_local','本点到诊'],['arr_push','推出到诊']];
@@ -684,7 +747,7 @@ function render(){
  annual.hidden=active!=='year';
  annual.innerHTML=annual.hidden?'':annualQuality(f);
  const kpis=$('kpis');
- kpis.hidden=assetPage||['staff','channel','profit'].includes(active);
+ kpis.hidden=assetPage||['staff','channel','year','profit'].includes(active);
  if(!kpis.hidden)renderKpis(rows,days,hasQuality);
  else if($('kpi-foot'))$('kpi-foot').hidden=true;
  document.querySelectorAll('[data-period]').forEach(b=>{
@@ -703,7 +766,7 @@ function render(){
  bindView();
 }
 function editGoal(){const month=selection().end.slice(0,7),t=target(month);openDialog('设置 '+month+' 月度目标','<p class="small">'+(backupMode?'当前为临时备份查看，本次修改不保存。':'只调整当前浏览器的目标展示，不修改发布数据。')+'</p><form id="goal-form"><div class="detail-grid">'+[['val','有效线索'],['push','推出转潜'],['book','预约'],['arr','到诊']].map(([k,n])=>'<label>'+n+'<input name="'+k+'" type="number" min="0" step="1" required value="'+Number(t[k])+'"></label>').join('')+'</div><div class="dialog-actions"><button class="solid-button" type="submit">保存目标</button></div></form>');$('goal-form').onsubmit=e=>{e.preventDefault();const values=Object.fromEntries(new FormData(e.target));if(Object.values(values).some(v=>!Number.isInteger(+v)||+v<0))return;const all=currentTargets();all[month]=Object.fromEntries(Object.entries(values).map(([k,v])=>[k,+v]));if(backupMode?(backupTargets=all,true):saveStore('dy_target_v1',all)){$('dialog').close();render()}}}
-function bindView(){if($('metric'))$('metric').onchange=e=>{metric=e.target.value;render()};if($('edit-goal'))$('edit-goal').onclick=editGoal;if($('report'))$('report').onclick=()=>{openDialog('经营汇总文本','<textarea readonly aria-label="经营汇总文本" id="report-text"></textarea>');$('report-text').value=reportText};if($('asset-add')){
+function bindView(){if($('year-metric'))$('year-metric').onchange=event=>{yearMetric=event.target.value;render()};if($('metric'))$('metric').onchange=e=>{metric=e.target.value;render()};if($('edit-goal'))$('edit-goal').onclick=editGoal;if($('report'))$('report').onclick=()=>{openDialog('经营汇总文本','<textarea readonly aria-label="经营汇总文本" id="report-text"></textarea>');$('report-text').value=reportText};if($('asset-add')){
  $('asset-add').onclick=()=>openAssetForm();
  $('asset-history').onclick=()=>{assetArchive=!assetArchive;assetQuery='';assetExpanded='';render()};
  document.querySelectorAll('[data-asset-view]').forEach(button=>{
