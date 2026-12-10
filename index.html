@@ -258,22 +258,17 @@
  .overview .cohort-note{font-size:10px}
  .overview-watch{margin-top:-6px}
 }
-.new-lead-metrics{margin:0 0 16px;border:1px solid #e1e8dd;border-radius:9px;background:#f7faf4;padding:10px 13px}
-.new-lead-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.new-lead-values>div{display:flex;align-items:baseline;gap:7px;padding-inline:4px}
-.new-lead-values>div+div{border-left:1px solid #e1e8dd;padding-left:13px}
-.new-lead-values span{font-size:12px;color:#475f51}
-.new-lead-values b{font-size:17px;color:#29493a;font-variant-numeric:tabular-nums}
-.new-lead-metrics p{margin:6px 0 0 4px;font-size:10px;color:#506458}
+.overview #lead-quality{margin-bottom:var(--overview-card-gap)}
+.overview #kpis.with-new-leads .kpi{grid-template-rows:20px 32px minmax(29px,auto) auto}
+.overview .kpi-extra{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin-top:1px;padding-top:6px;border-top:1px solid #dbe4d6;color:#40594a;font-size:12px;line-height:1.35}
+.overview .kpi-extra>span{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 5px}
+.overview .kpi-extra strong{color:var(--ink);font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
+.booking-gap-note{margin:-8px 0 14px;color:var(--muted);font-size:12px}
 @media(max-width:720px){
- .new-lead-metrics{padding:8px 6px;margin-bottom:13px}
- .new-lead-values{gap:3px}
- .new-lead-values>div{display:grid;gap:2px;padding-inline:5px}
- .new-lead-values>div+div{padding-left:6px}
- .new-lead-values span{font-size:11px}
- .new-lead-values b{font-size:15px}
-}
-</style>
+ .overview #kpis.with-new-leads .kpi{grid-template-rows:18px 26px minmax(32px,auto) auto}
+ .overview .kpi-extra{gap:3px 10px;padding-top:5px;font-size:11px}
+ .overview .kpi-extra strong{font-size:12px}
+}</style>
 </head>
 <body>
   <a class="skip" href="#main">跳到数据区</a>
@@ -320,7 +315,6 @@
       <section id="lead-quality" aria-labelledby="lead-quality-title" hidden></section>
       <div id="annual-quality" hidden></div>
       <section id="kpis" class="kpis" aria-label="核心经营指标"></section>
-      <section id="new-lead-metrics" class="new-lead-metrics" aria-label="新进线索转化" hidden></section>
       <div id="view" class="view" aria-live="polite"></div>
       <footer class="page-footer"><span id="range-note"></span><span>有效按创建日 · 预约按预约日 · 到诊按到院日</span></footer>
     </main>
@@ -439,7 +433,7 @@ function table(items,cols,highlight='arr',firstColumn='对象'){
  const total=sum(items);return'<div class="table-wrap"><table class="data-table"><thead><tr><th>'+esc(firstColumn)+'</th>'+cols.map(([k,n])=>'<th>'+esc(n)+'</th>').join('')+'</tr></thead><tbody>'+items.map(r=>'<tr><td>'+esc(r.name)+'</td>'+cols.map(([k,n,f])=>'<td class="'+(k===highlight?'metric-cell':'')+'">'+(k==='cv'?rate(r.arr,r.val):f?f(r,false):fmt(r[k]))+'</td>').join('')+'</tr>').join('')+'</tbody><tfoot><tr><td>合计</td>'+cols.map(([k,n,f])=>'<td>'+(k==='cv'?rate(total.arr,total.val):f?f(total,true):fmt(total[k]))+'</td>').join('')+'</tr></tfoot></table></div>';
 }
 function panelHead(number,title,sub='',action=''){return'<div class="panel-header"><div><p class="panel-number">'+number+'</p><h2>'+title+'</h2>'+(sub?'<p class="small">'+sub+'</p>':'')+'</div>'+action+'</div>'}
-function renderKpis(rows,days,hasQuality){
+function renderKpis(rows,days,hasQuality,f){
  const s=analysisSum(rows), conversion=rate(s.arr,s.val);
  const valid=['val',LABELS.val,'条','日均 '+fmt(s.val/days)+' 条','line'];
  const stages=active==='overview'?[
@@ -452,28 +446,23 @@ function renderKpis(rows,days,hasQuality){
   ['arr',LABELS.arr,'','本点 '+fmt(s.arr_local)+' · 推出 '+fmt(s.arr_push),'staff']
  ];
  const entries=hasQuality?stages:[valid,...stages];
+ const newRows=active==='overview'?cohortMetricRows(f):[];
+ const newValues=newRows.length?newLeadTotals(newRows,s.val):null;
+ const newMetrics=newValues?{
+  book_local:[['新进预约',newValues.booked]],
+  arr_local:[['新进到诊',newValues.arrived],['新进转化率',newValues.conversion]]
+ }:{};
+ $('kpis').classList.toggle('with-new-leads',!!newValues);
  $('kpis').classList.toggle('quality-kpis',hasQuality);
  $('kpis').innerHTML=entries.map(([key,label,unit,sub,ic])=>{
   const count=known(s,key)?fmt(s[key]):'—';
   const conversionLabel=key==='arr_local'?'，总转化 '+conversion:'';
-  return '<button class="kpi" type="button" data-detail="'+key+'" aria-label="'+ (LOCAL_LABELS[key]||label)+' '+count+conversionLabel+'，查看完整明细"><span class="kpi-top"><span class="kpi-label">'+label+'</span><span class="kpi-icon">'+icon(ic)+'</span></span><span class="kpi-main"><span class="value number">'+amount(s,key)+'</span><span class="kpi-unit">'+unit+'</span></span><span class="kpi-bottom"><span class="kpi-sub">'+sub+'</span><span class="kpi-arrow">'+icon('diagonal')+'</span></span></button>';
+  const metrics=newMetrics[key]||[];
+  const metricLabel=metrics.map(([name,value])=>'，'+name+' '+value).join('');
+  const extra=metrics.length?'<span class="kpi-extra">'+metrics.map(([name,value])=>
+   '<span><span>'+name+'</span><strong>'+value+'</strong></span>').join('')+'</span>':'';
+  return '<button class="kpi" type="button" data-detail="'+key+'" aria-label="'+ (LOCAL_LABELS[key]||label)+' '+count+conversionLabel+metricLabel+'，查看完整明细"><span class="kpi-top"><span class="kpi-label">'+label+'</span><span class="kpi-icon">'+icon(ic)+'</span></span><span class="kpi-main"><span class="value number">'+amount(s,key)+'</span><span class="kpi-unit">'+unit+'</span></span><span class="kpi-bottom"><span class="kpi-sub">'+sub+'</span><span class="kpi-arrow">'+icon('diagonal')+'</span></span>'+extra+'</button>';
  }).join('');
- const kDates=rows.map(r=>r.date).filter(Boolean);
- const kAllSplit=kDates.length>0&&kDates.every(d=>d>='2026-10');
- let kNote='';
- if(kAllSplit&&known(s,'book_local')&&known(s,'book_push')){
-  const kGap=Math.round(((Number(s.book)||0)-(Number(s.book_local)||0)-(Number(s.book_push)||0))*100)/100;
-  if(kGap>0) kNote='* 差额 '+fmt(kGap)+' 次：无效线索产生的预约，无转潜链';
- }
- let kFoot=document.getElementById('kpi-foot');
- if(!kFoot){
-  kFoot=document.createElement('p');
-  kFoot.id='kpi-foot';
-  kFoot.className='kpi-foot';
-  $('kpis').insertAdjacentElement('afterend',kFoot);
- }
- kFoot.textContent=kNote;
- kFoot.hidden=!kNote;
 }
 function qualityRows(f){
  const rows=Array.isArray(data.leadQuality)?data.leadQuality:[];
@@ -500,15 +489,6 @@ function newLeadTotals(rows,valid){
  }
  if(effective!==valid)return {booked:'—',arrived:'—',conversion:'—'};
  return {booked:bookedComplete?fmt(booked):'—',arrived:arrivedComplete?fmt(arrived):'—',conversion:arrivedComplete?rate(arrived,effective):'—'};
-}
-function renderNewLeadMetrics(f){
- const block=$('new-lead-metrics'),rows=active==='overview'?cohortMetricRows(f):[];
- block.hidden=!rows.length;
- if(block.hidden)return;
- const values=newLeadTotals(rows,analysisSum(scopedRows(f)).val);
- const cells=[['新进预约',values.booked],['新进到诊',values.arrived],['新进转化率',values.conversion]].map(([label,value])=>'<div><span>'+label+'</span><b class="number">'+value+'</b></div>').join('');
- const cutoff=data.cohortAsOf?'<p>按线索创建日归属 · 结果截至 '+esc(data.cohortAsOf)+'</p>':'';
- block.innerHTML='<div class="new-lead-values">'+cells+'</div>'+cutoff;
 }
 function qualityCells(row){
  return '<td>'+fmt(row.total)+'</td><td>'+fmt(row.wechatPassed)+'</td><td>'+rate(row.wechatPassed,row.total)+'</td><td>'+fmt(row.effective)+'</td><td>'+rate(row.effective,row.total)+'</td>';
@@ -846,9 +826,7 @@ function render(){
  annual.innerHTML=annual.hidden?'':annualQuality(f);
  const kpis=$('kpis');
  kpis.hidden=assetPage||['staff','channel','year','profit'].includes(active);
- if(!kpis.hidden)renderKpis(rows,days,hasQuality);
- else if($('kpi-foot'))$('kpi-foot').hidden=true;
- renderNewLeadMetrics(f);
+ if(!kpis.hidden)renderKpis(rows,days,hasQuality,f);
  document.querySelectorAll('[data-period]').forEach(b=>{
   const ld=latest(),begin=b.dataset.period==='day'?ld:b.dataset.period==='year'?ld.slice(0,4)+'-01-01':ld.slice(0,7)+'-01';
   b.classList.toggle('active',f.end===ld&&f.start===begin);
@@ -1002,7 +980,13 @@ function renderAnalysisDialog(){
    summary='当前筛选'+label+' · '+label.slice(2)+'合计 '+total;
   }
   const key=c.tab==='staff'?'staff':c.tab==='channel'?'org':'date',names=key==='staff'?(f.staff?[f.staff]:STAFF):key==='org'?(f.org?[f.org]:ORGS):[...new Set(rows.map(r=>r.date))].sort();
-  body=analysisTabs([['channel','各渠道'],['staff','各客服'],['day','按日']],c.tab,'data-analysis-tab')+'<div class="detail-summary"><b class="number">'+amount(s,c.key)+'</b><span>'+summary+'</span></div>'+funnelTable(rows,key,names,{interactive:key!=='date',focus:c.key});
+  let bookingNote='';
+  if((c.key==='book'||c.key==='book_local')&&rows.length&&rows.every(row=>row.date>='2026-10')
+     &&known(s,'book_local')&&known(s,'book_push')){
+   const gap=Math.round((Number(s.book||0)-Number(s.book_local||0)-Number(s.book_push||0))*100)/100;
+   if(gap>0)bookingNote='<p class="booking-gap-note">差额 '+fmt(gap)+' 次：无效线索产生的预约，无转潜链</p>';
+  }
+  body=analysisTabs([['channel','各渠道'],['staff','各客服'],['day','按日']],c.tab,'data-analysis-tab')+'<div class="detail-summary"><b class="number">'+amount(s,c.key)+'</b><span>'+summary+'</span></div>'+bookingNote+funnelTable(rows,key,names,{interactive:key!=='date',focus:c.key});
  }else{
   title=c.name+' · 完整漏斗';
   const key=c.type==='staff'?'org':'staff',names=key==='staff'?(f.staff?[f.staff]:STAFF):(f.org?[f.org]:ORGS);
