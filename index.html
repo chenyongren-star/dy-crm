@@ -466,7 +466,7 @@ function renderKpis(rows,days,hasQuality,f){
   const metricLabel=metrics.map(([name,value])=>'，'+name+' '+value).join('');
   const stage=Array.isArray(sub);
   const line=items=>'<span class="kpi-stage-line">'+items.map(([name,value])=>
-   '<span class="kpi-stage-metric'+(name==='总转化'?' kpi-conversion" title="到诊合计 ÷ 有效线索':'')+'"><span>'+name+'</span><strong>'+value+'</strong></span>').join('')+'</span>';
+   '<span class="kpi-stage-metric'+(name==='总转化'?'" title="到诊合计 ÷ 有效线索':'')+'"><span>'+name+'</span><strong>'+value+'</strong></span>').join('')+'</span>';
   const detail=stage?line(sub)+(metrics.length?line(metrics):''):sub;
   return '<button class="kpi'+(stage?' kpi-stage':'')+'" type="button" data-detail="'+key+'" aria-label="'+ (LOCAL_LABELS[key]||label)+' '+count+conversionLabel+metricLabel+'，查看完整明细"><span class="kpi-top"><span class="kpi-label">'+label+'</span><span class="kpi-icon">'+icon(ic)+'</span></span><span class="kpi-main"><span class="value number">'+amount(s,key)+'</span><span class="kpi-unit">'+unit+'</span></span><span class="kpi-bottom"><span class="kpi-sub">'+detail+'</span><span class="kpi-arrow">'+icon('diagonal')+'</span></span></button>';
  }).join('');
@@ -510,12 +510,12 @@ function renderQuality(f,effective){
  const effectiveRate=rate(total.effective,total.total);
  const items=[
   ['总线索',fmt(total.total)],
-  ['微信通过',fmt(total.wechatPassed),'通过率 '+rate(total.wechatPassed,total.total)],
-  showEffective?['有效线索',fmt(total.effective),'有效率 '+effectiveRate]:['有效率',effectiveRate]
+  ['微信通过',fmt(total.wechatPassed),'通过率',rate(total.wechatPassed,total.total)],
+  showEffective?['有效线索',fmt(total.effective),'有效率',effectiveRate]:['有效率',effectiveRate]
  ];
- section.innerHTML=head+'<div class="quality-cards">'+items.map(([label,value,detail])=>{
-  const description=detail?'，'+detail:'';
-  const caption='<span class="kpi-sub">'+(detail||'')+'</span>';
+ section.innerHTML=head+'<div class="quality-cards">'+items.map(([label,value,subName,subValue])=>{
+  const description=subName?'，'+subName+' '+subValue:'';
+  const caption=subName?'<span class="kpi-stage-line"><span class="kpi-stage-metric"><span>'+subName+'</span><strong>'+subValue+'</strong></span></span>':'';
   return '<button class="kpi quality-card" type="button" data-quality="staff" aria-label="'+label+' '+value+description+'，查看线索质量明细"><span class="kpi-top"><span class="kpi-label">'+label+'</span></span><span class="kpi-main"><strong class="value number">'+value+'</strong></span><span class="kpi-bottom">'+caption+'<span class="kpi-arrow">'+icon('diagonal')+'</span></span></button>';
  }).join('')+'</div>';
  return showEffective;
