@@ -100,7 +100,7 @@
 .overview .data-stamp{font-size:11px;max-width:none;flex:none;padding-top:0}
 .overview :is(.quality-cards,.kpis){gap:var(--overview-card-gap);grid-auto-rows:1fr}
 .overview .kpis.quality-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
-.overview .kpi{display:grid;grid-template-rows:20px 34px auto;align-content:start;gap:4px;min-height:110px;padding:11px 15px;background:#fcfcf8;border-color:#dce4d8;transition:border-color .18s}
+.overview .kpi{display:grid;grid-template-rows:20px 32px auto;align-content:start;gap:4px;min-height:110px;padding:9px 15px;background:#fcfcf8;border-color:#dce4d8;transition:border-color .18s}
 .overview .kpi:nth-child(4):before{content:none}
 .overview .kpi[data-detail="arr_local"]{background:#eaf1e4;border-color:#cedbc7}
 .overview .kpi .value .missing-value{font:inherit;color:#617465}
@@ -108,9 +108,11 @@
 .overview .kpi-label{font-size:13px;color:#3f5549}
 .overview .kpi-main{gap:4px;margin:0;align-self:start}
 .overview .kpi .value{font-size:30px;line-height:1.1;font-weight:650;font-variant-numeric:tabular-nums}
-.overview .kpi-bottom{min-height:15px;align-items:baseline}
+.overview .kpi-bottom{min-height:15px;align-items:start}
 .overview .kpi-sub,.overview .kpi-unit{color:#566b5d;font-size:11px}
-.overview .kpi-sub{line-height:1.4;max-width:none}
+.overview .kpi-sub{line-height:1.3;max-width:none}
+.overview [data-detail="arr_local"] .kpi-sub>span{display:block}
+.overview .kpi-conversion{color:#315940;font-weight:650}
 .update-details{list-style:none;margin:12px 0 0;padding:0;color:var(--ink);font-size:13px}
 .update-details li{padding:9px 0;border-top:1px solid var(--line)}
 .quality-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:9px}
@@ -422,12 +424,12 @@ function table(items,cols,highlight='arr',firstColumn='对象'){
 }
 function panelHead(number,title,sub='',action=''){return'<div class="panel-header"><div><p class="panel-number">'+number+'</p><h2>'+title+'</h2>'+(sub?'<p class="small">'+sub+'</p>':'')+'</div>'+action+'</div>'}
 function renderKpis(rows,days,hasQuality){
- const s=analysisSum(rows);
+ const s=analysisSum(rows), conversion=rate(s.arr,s.val);
  const valid=['val',LABELS.val,'条','日均 '+fmt(s.val/days)+' 条','line'];
  const stages=active==='overview'?[
   ['push_local','转潜','条','<span>推出 '+fmt(s.push)+'</span><span class="kpi-split-divider"> · </span><span>未转潜 '+amount(s,'push_none')+'</span>','channel'],
   ['book_local',LABELS.book,'次','推出 '+amount(s,'book_push'),'calendar'],
-  ['arr_local',LABELS.arr,'','推出 '+amount(s,'arr_push'),'staff']
+  ['arr_local',LABELS.arr,'','<span>推出 '+amount(s,'arr_push')+'</span><span class="kpi-conversion" title="到诊合计 ÷ 有效线索">总转化 '+conversion+'</span>','staff']
  ]:[
   ['push',LABELS.push,'条','本点 '+amount(s,'push_local')+' · 未转潜 '+amount(s,'push_none'),'channel'],
   ['book',LABELS.book,'次','本点 '+amount(s,'book_local')+' · 推出 '+amount(s,'book_push'),'calendar'],
@@ -437,7 +439,8 @@ function renderKpis(rows,days,hasQuality){
  $('kpis').classList.toggle('quality-kpis',hasQuality);
  $('kpis').innerHTML=entries.map(([key,label,unit,sub,ic])=>{
   const count=known(s,key)?fmt(s[key]):'—';
-  return '<button class="kpi" type="button" data-detail="'+key+'" aria-label="'+(LOCAL_LABELS[key]||label)+' '+count+'，查看完整明细"><span class="kpi-top"><span class="kpi-label">'+label+'</span><span class="kpi-icon">'+icon(ic)+'</span></span><span class="kpi-main"><span class="value number">'+amount(s,key)+'</span><span class="kpi-unit">'+unit+'</span></span><span class="kpi-bottom"><span class="kpi-sub">'+sub+'</span><span class="kpi-arrow">'+icon('diagonal')+'</span></span></button>';
+  const conversionLabel=key==='arr_local'?'，总转化 '+conversion:'';
+  return '<button class="kpi" type="button" data-detail="'+key+'" aria-label="'+ (LOCAL_LABELS[key]||label)+' '+count+conversionLabel+'，查看完整明细"><span class="kpi-top"><span class="kpi-label">'+label+'</span><span class="kpi-icon">'+icon(ic)+'</span></span><span class="kpi-main"><span class="value number">'+amount(s,key)+'</span><span class="kpi-unit">'+unit+'</span></span><span class="kpi-bottom"><span class="kpi-sub">'+sub+'</span><span class="kpi-arrow">'+icon('diagonal')+'</span></span></button>';
  }).join('');
  const kDates=rows.map(r=>r.date).filter(Boolean);
  const kAllSplit=kDates.length>0&&kDates.every(d=>d>='2026-10');
