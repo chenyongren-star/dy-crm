@@ -111,7 +111,6 @@
 .overview .kpi-bottom{min-height:15px;align-items:start}
 .overview .kpi-sub,.overview .kpi-unit{color:#566b5d;font-size:11px}
 .overview .kpi-sub{line-height:1.3;max-width:none}
-.overview [data-detail="arr_local"] .kpi-sub>span{display:block}
 .overview .kpi-conversion{color:#315940;font-weight:650}
 .update-details{list-style:none;margin:12px 0 0;padding:0;color:var(--ink);font-size:13px}
 .update-details li{padding:9px 0;border-top:1px solid var(--line)}
@@ -129,8 +128,6 @@
  .overview .kpi-sub,.overview .kpi-unit{font-size:11px}
  .overview .kpi-bottom{gap:0}
  .overview #kpis .kpi-bottom{min-height:32px;align-items:start}
- .overview [data-detail="push_local"] .kpi-sub>span{display:block}
- .overview [data-detail="push_local"] .kpi-sub>.kpi-split-divider{display:none}
  .overview .kpis{margin-bottom:14px}
  .quality-table th,.quality-table td{padding:8px 4px}
 }
@@ -259,16 +256,24 @@
  .overview-watch{margin-top:-6px}
 }
 .overview #lead-quality{margin-bottom:var(--overview-card-gap)}
-.overview #kpis.with-new-leads .kpi{grid-template-rows:20px 32px minmax(29px,auto) auto}
-.overview .kpi-extra{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin-top:1px;padding-top:6px;border-top:1px solid #dbe4d6;color:#40594a;font-size:12px;line-height:1.35}
-.overview .kpi-extra>span{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 5px}
-.overview .kpi-extra strong{color:var(--ink);font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
+.overview .kpi-stage .kpi-bottom{border-top:1px solid #dbe4d6;padding-top:7px;align-items:start}
+.overview .kpi-stage .kpi-sub{display:grid;gap:4px;min-width:0;color:#40594a;font-size:12px;line-height:1.35}
+.overview .kpi-stage-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 15px}
+.overview .kpi-stage-metric{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 5px;max-width:100%}
+.overview .kpi-stage-metric strong{font-size:13px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+.overview .kpi-stage .kpi-arrow{flex:none}
 .booking-gap-note{margin:-8px 0 14px;color:var(--muted);font-size:12px}
+@media(min-width:721px){
+ .overview #kpis.with-new-leads .kpi-stage{min-height:138px}
+}
 @media(max-width:720px){
- .overview #kpis.with-new-leads .kpi{grid-template-rows:18px 26px minmax(32px,auto) auto}
- .overview .kpi-extra{gap:3px 10px;padding-top:5px;font-size:11px}
- .overview .kpi-extra strong{font-size:12px}
-}</style>
+ .overview .kpi-stage .kpi-bottom{padding-top:6px}
+ .overview .kpi-stage .kpi-sub{font-size:11px}
+ .overview .kpi-stage-line{gap:2px 10px}
+ .overview .kpi-stage-metric strong{font-size:12px}
+ .overview .kpi-stage .kpi-arrow{display:none}
+}
+</style>
 </head>
 <body>
   <a class="skip" href="#main">跳到数据区</a>
@@ -437,9 +442,9 @@ function renderKpis(rows,days,hasQuality,f){
  const s=analysisSum(rows), conversion=rate(s.arr,s.val);
  const valid=['val',LABELS.val,'条','日均 '+fmt(s.val/days)+' 条','line'];
  const stages=active==='overview'?[
-  ['push_local','转潜','条','<span>推出 '+fmt(s.push)+'</span><span class="kpi-split-divider"> · </span><span>未转潜 '+amount(s,'push_none')+'</span>','channel'],
-  ['book_local',LABELS.book,'次','推出 '+amount(s,'book_push'),'calendar'],
-  ['arr_local',LABELS.arr,'','<span>推出 '+amount(s,'arr_push')+'</span><span class="kpi-conversion" title="到诊合计 ÷ 有效线索">总转化 '+conversion+'</span>','staff']
+  ['push_local','转潜','条',[['推出',fmt(s.push)],['未转潜',amount(s,'push_none')]],'channel'],
+  ['book_local',LABELS.book,'次',[['推出',amount(s,'book_push')]],'calendar'],
+  ['arr_local',LABELS.arr,'',[['推出',amount(s,'arr_push')],['总转化',conversion]],'staff']
  ]:[
   ['push',LABELS.push,'条','本点 '+amount(s,'push_local')+' · 未转潜 '+amount(s,'push_none'),'channel'],
   ['book',LABELS.book,'次','本点 '+amount(s,'book_local')+' · 推出 '+amount(s,'book_push'),'calendar'],
@@ -459,9 +464,11 @@ function renderKpis(rows,days,hasQuality,f){
   const conversionLabel=key==='arr_local'?'，总转化 '+conversion:'';
   const metrics=newMetrics[key]||[];
   const metricLabel=metrics.map(([name,value])=>'，'+name+' '+value).join('');
-  const extra=metrics.length?'<span class="kpi-extra">'+metrics.map(([name,value])=>
-   '<span><span>'+name+'</span><strong>'+value+'</strong></span>').join('')+'</span>':'';
-  return '<button class="kpi" type="button" data-detail="'+key+'" aria-label="'+ (LOCAL_LABELS[key]||label)+' '+count+conversionLabel+metricLabel+'，查看完整明细"><span class="kpi-top"><span class="kpi-label">'+label+'</span><span class="kpi-icon">'+icon(ic)+'</span></span><span class="kpi-main"><span class="value number">'+amount(s,key)+'</span><span class="kpi-unit">'+unit+'</span></span><span class="kpi-bottom"><span class="kpi-sub">'+sub+'</span><span class="kpi-arrow">'+icon('diagonal')+'</span></span>'+extra+'</button>';
+  const stage=Array.isArray(sub);
+  const line=items=>'<span class="kpi-stage-line">'+items.map(([name,value])=>
+   '<span class="kpi-stage-metric'+(name==='总转化'?' kpi-conversion" title="到诊合计 ÷ 有效线索':'')+'"><span>'+name+'</span><strong>'+value+'</strong></span>').join('')+'</span>';
+  const detail=stage?line(sub)+(metrics.length?line(metrics):''):sub;
+  return '<button class="kpi'+(stage?' kpi-stage':'')+'" type="button" data-detail="'+key+'" aria-label="'+ (LOCAL_LABELS[key]||label)+' '+count+conversionLabel+metricLabel+'，查看完整明细"><span class="kpi-top"><span class="kpi-label">'+label+'</span><span class="kpi-icon">'+icon(ic)+'</span></span><span class="kpi-main"><span class="value number">'+amount(s,key)+'</span><span class="kpi-unit">'+unit+'</span></span><span class="kpi-bottom"><span class="kpi-sub">'+detail+'</span><span class="kpi-arrow">'+icon('diagonal')+'</span></span></button>';
  }).join('');
 }
 function qualityRows(f){
