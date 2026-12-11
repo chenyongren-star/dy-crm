@@ -435,7 +435,7 @@ function renderKpis(rows,f){
  const newRows=cohortMetricRows(f);
  const newValues=newRows.length?newLeadTotals(newRows,s.val):null;
  const cards=[
-  {key:'leads',label:'线索与加微',mainLabel:'总线索',value:hasQuality?fmt(quality.total):'—',qualityDetail:true,
+  {key:'leads',label:'总线索',mainLabel:'总线索',value:hasQuality?fmt(quality.total):'—',qualityDetail:true,
     icon:'line',lines:[[['微信通过',hasQuality?fmt(quality.wechatPassed):'—'],['通过率',rate(quality.wechatPassed,quality.total)]]]},
   {key:'val',label:LABELS.val,value:fmt(s.val),qualityDetail:hasQuality&&quality.effective===s.val,
     icon:'line',lines:[[[hasQuality&&quality.effective!==s.val?'报表有效率':'有效率',qualityRate]]]},
