@@ -89,20 +89,15 @@
 @media (max-width: 720px) {
   .data-stamp small { font-size: 9px; }
 }
-#lead-quality{margin-bottom:10px}
-.quality-head{margin:0 2px 8px}
-.quality-head h2{margin:0;font-size:15px}
-.quality-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .overview{--overview-card-gap:12px}
 .overview .page-intro{align-items:center;margin-bottom:18px}
 .overview .page-intro :is(.eyebrow,.page-description),.overview .data-stamp small{display:none}
 .overview .notice.update-confirmed{display:none}
 .overview .data-stamp{font-size:11px;max-width:none;flex:none;padding-top:0}
-.overview :is(.quality-cards,.kpis){gap:var(--overview-card-gap);grid-auto-rows:1fr}
-.overview .kpis.quality-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+.overview .kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--overview-card-gap);grid-auto-rows:1fr}
 .overview .kpi{display:grid;grid-template-rows:20px 32px auto;align-content:start;gap:4px;min-height:110px;padding:9px 15px;background:#fcfcf8;border-color:#dce4d8;transition:border-color .18s}
 .overview .kpi:nth-child(4):before{content:none}
-.overview .kpi[data-detail="arr_local"]{background:#eaf1e4;border-color:#cedbc7}
+.overview .kpi[data-detail="cv"]{background:#eaf1e4;border-color:#cedbc7}
 .overview .kpi .value .missing-value{font:inherit;color:#617465}
 .overview .kpi:hover{transform:none;box-shadow:none;border-color:#a8bba0}
 .overview .kpi-label{font-size:13px;color:#3f5549}
@@ -111,7 +106,6 @@
 .overview .kpi-bottom{min-height:15px;align-items:start}
 .overview .kpi-sub,.overview .kpi-unit{color:#566b5d;font-size:11px}
 .overview .kpi-sub{line-height:1.3;max-width:none}
-.overview .kpi-conversion{color:#315940;font-weight:650}
 .update-details{list-style:none;margin:12px 0 0;padding:0;color:var(--ink);font-size:13px}
 .update-details li{padding:9px 0;border-top:1px solid var(--line)}
 .quality-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:9px}
@@ -255,7 +249,6 @@
  .overview .cohort-note{font-size:10px}
  .overview-watch{margin-top:-6px}
 }
-.overview #lead-quality{margin-bottom:var(--overview-card-gap)}
 .overview .kpi-stage .kpi-bottom{border-top:1px solid #dbe4d6;padding-top:7px;align-items:start}
 .overview .kpi-stage .kpi-sub{display:grid;gap:4px;min-width:0;color:#40594a;font-size:12px;line-height:1.35}
 .overview .kpi-stage-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 15px}
@@ -263,17 +256,14 @@
 .overview .kpi-stage-metric strong{font-size:13px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
 .overview .kpi-stage .kpi-arrow{flex:none}
 .booking-gap-note{margin:-8px 0 14px;color:var(--muted);font-size:12px}
-@media(min-width:721px){
- .overview #kpis.with-new-leads .kpi-stage{min-height:138px}
-}
 @media(max-width:720px){
  .overview .kpi-stage .kpi-bottom{padding-top:6px}
  .overview .kpi-stage .kpi-sub{font-size:11px}
  .overview .kpi-stage-line{gap:2px 10px}
  .overview .kpi-stage-metric strong{font-size:12px}
  .overview .kpi-stage .kpi-arrow{display:none}
+ .overview .kpi[data-detail="cv"] .value{font-size:clamp(18px,5.5vw,23px)}
 }
-.quality-card .kpi-stage-metric>span{font-size:11px;line-height:1.35;color:#566b5d}
 </style>
 </head>
 <body>
@@ -318,7 +308,6 @@
         <div id="date-shortcuts" class="periods" aria-label="快捷日期"><button type="button" data-period="day">最新数据日</button><button type="button" data-period="month">最新数据月</button><button type="button" data-period="year">数据年度</button></div>
       </form>
       <div class="selection-line"><span id="period-label"></span><button id="reset-filters" class="text-button" type="button">重置筛选</button></div>
-      <section id="lead-quality" aria-labelledby="lead-quality-title" hidden></section>
       <div id="annual-quality" hidden></div>
       <section id="kpis" class="kpis" aria-label="核心经营指标"></section>
       <div id="view" class="view" aria-live="polite"></div>
@@ -439,37 +428,38 @@ function table(items,cols,highlight='arr',firstColumn='对象'){
  const total=sum(items);return'<div class="table-wrap"><table class="data-table"><thead><tr><th>'+esc(firstColumn)+'</th>'+cols.map(([k,n])=>'<th>'+esc(n)+'</th>').join('')+'</tr></thead><tbody>'+items.map(r=>'<tr><td>'+esc(r.name)+'</td>'+cols.map(([k,n,f])=>'<td class="'+(k===highlight?'metric-cell':'')+'">'+(k==='cv'?rate(r.arr,r.val):f?f(r,false):fmt(r[k]))+'</td>').join('')+'</tr>').join('')+'</tbody><tfoot><tr><td>合计</td>'+cols.map(([k,n,f])=>'<td>'+(k==='cv'?rate(total.arr,total.val):f?f(total,true):fmt(total[k]))+'</td>').join('')+'</tr></tfoot></table></div>';
 }
 function panelHead(number,title,sub='',action=''){return'<div class="panel-header"><div><p class="panel-number">'+number+'</p><h2>'+title+'</h2>'+(sub?'<p class="small">'+sub+'</p>':'')+'</div>'+action+'</div>'}
-function renderKpis(rows,days,hasQuality,f){
- const s=analysisSum(rows), conversion=rate(s.arr,s.val);
- const valid=['val',LABELS.val,'条','日均 '+fmt(s.val/days)+' 条','line'];
- const stages=active==='overview'?[
-  ['push_local','转潜','条',[['推出',fmt(s.push)],['未转潜',amount(s,'push_none')]],'channel'],
-  ['book_local',LABELS.book,'次',[['推出',amount(s,'book_push')]],'calendar'],
-  ['arr_local',LABELS.arr,'',[['推出',amount(s,'arr_push')],['总转化',conversion]],'staff']
- ]:[
-  ['push',LABELS.push,'条','本点 '+amount(s,'push_local')+' · 未转潜 '+amount(s,'push_none'),'channel'],
-  ['book',LABELS.book,'次','本点 '+amount(s,'book_local')+' · 推出 '+amount(s,'book_push'),'calendar'],
-  ['arr',LABELS.arr,'','本点 '+fmt(s.arr_local)+' · 推出 '+fmt(s.arr_push),'staff']
- ];
- const entries=hasQuality?stages:[valid,...stages];
- const newRows=active==='overview'?cohortMetricRows(f):[];
+function renderKpis(rows,f){
+ const s=analysisSum(rows);
+ const reports=qualityRows(f), quality=qualitySum(reports), hasQuality=reports.length>0;
+ const qualityRate=rate(quality.effective,quality.total);
+ const newRows=cohortMetricRows(f);
  const newValues=newRows.length?newLeadTotals(newRows,s.val):null;
- const newMetrics=newValues?{
-  book_local:[['新进预约',newValues.booked]],
-  arr_local:[['新进到诊',newValues.arrived],['新进转化率',newValues.conversion]]
- }:{};
- $('kpis').classList.toggle('with-new-leads',!!newValues);
- $('kpis').classList.toggle('quality-kpis',hasQuality);
- $('kpis').innerHTML=entries.map(([key,label,unit,sub,ic])=>{
-  const count=known(s,key)?fmt(s[key]):'—';
-  const conversionLabel=key==='arr_local'?'，总转化 '+conversion:'';
-  const metrics=newMetrics[key]||[];
-  const metricLabel=metrics.map(([name,value])=>'，'+name+' '+value).join('');
-  const stage=Array.isArray(sub);
-  const line=items=>'<span class="kpi-stage-line">'+items.map(([name,value])=>
-   '<span class="kpi-stage-metric'+(name==='总转化'?'" title="到诊合计 ÷ 有效线索':'')+'"><span>'+name+'</span><strong>'+value+'</strong></span>').join('')+'</span>';
-  const detail=stage?line(sub)+(metrics.length?line(metrics):''):sub;
-  return '<button class="kpi'+(stage?' kpi-stage':'')+'" type="button" data-detail="'+key+'" aria-label="'+ (LOCAL_LABELS[key]||label)+' '+count+conversionLabel+metricLabel+'，查看完整明细"><span class="kpi-top"><span class="kpi-label">'+label+'</span><span class="kpi-icon">'+icon(ic)+'</span></span><span class="kpi-main"><span class="value number">'+amount(s,key)+'</span><span class="kpi-unit">'+unit+'</span></span><span class="kpi-bottom"><span class="kpi-sub">'+detail+'</span><span class="kpi-arrow">'+icon('diagonal')+'</span></span></button>';
+ const cards=[
+  {key:'leads',label:'线索与加微',mainLabel:'总线索',value:hasQuality?fmt(quality.total):'—',qualityDetail:true,
+    icon:'line',lines:[[['微信通过',hasQuality?fmt(quality.wechatPassed):'—'],['通过率',rate(quality.wechatPassed,quality.total)]]]},
+  {key:'val',label:LABELS.val,value:fmt(s.val),qualityDetail:hasQuality&&quality.effective===s.val,
+    icon:'line',lines:[[[hasQuality&&quality.effective!==s.val?'报表有效率':'有效率',qualityRate]]]},
+  {key:'push_local',label:'转潜',value:amount(s,'push_local'),unit:'条',
+    icon:'channel',lines:[[['推出',fmt(s.push)],['未转潜',amount(s,'push_none')]]]},
+  {key:'book_local',label:LABELS.book,value:amount(s,'book_local'),unit:'次',
+    icon:'calendar',lines:[[['推出',amount(s,'book_push')]],...(newValues?[[['新进预约',newValues.booked]]]:[])]},
+  {key:'arr_local',label:LABELS.arr,value:amount(s,'arr_local'),
+    icon:'staff',lines:[[['推出',amount(s,'arr_push')]],...(newValues?[[['新进到诊',newValues.arrived]]]:[])]},
+  {key:'cv',label:'转化率',mainLabel:'总转化',value:rate(s.arr,s.val),
+    icon:'line',lines:newValues?[[['新进转化率',newValues.conversion]]]:[]}
+ ];
+ const text=value=>value.startsWith('<')?'—':value;
+ $('kpis').innerHTML=cards.map(({key,label,mainLabel,value,unit='',qualityDetail=false,icon:ic,lines})=>{
+  const detail=qualityDetail?'data-quality="staff"':'data-detail="'+key+'"';
+  const description=[(mainLabel||LOCAL_LABELS[key]||label)+' '+text(value),
+   ...lines.flat().map(([name,metric])=>name+' '+text(metric)),'查看完整明细'].join('，');
+  const footer=lines.map(line=>'<span class="kpi-stage-line">'+line.map(([name,metric])=>
+   '<span class="kpi-stage-metric"><span>'+name+'</span><strong>'+metric+'</strong></span>').join('')+'</span>').join('');
+  const mainTitle=mainLabel?' title="'+mainLabel+'"':'';
+  return '<button class="kpi kpi-stage" type="button" '+detail+' aria-label="'+esc(description)+'">'+
+   '<span class="kpi-top"><span class="kpi-label">'+label+'</span><span class="kpi-icon">'+icon(ic)+'</span></span>'+
+   '<span class="kpi-main"'+mainTitle+'><span class="value number">'+value+'</span><span class="kpi-unit">'+unit+'</span></span>'+
+   '<span class="kpi-bottom"><span class="kpi-sub">'+footer+'</span><span class="kpi-arrow">'+icon('diagonal')+'</span></span></button>';
  }).join('');
 }
 function qualityRows(f){
@@ -500,26 +490,6 @@ function newLeadTotals(rows,valid){
 }
 function qualityCells(row){
  return '<td>'+fmt(row.total)+'</td><td>'+fmt(row.wechatPassed)+'</td><td>'+rate(row.wechatPassed,row.total)+'</td><td>'+fmt(row.effective)+'</td><td>'+rate(row.effective,row.total)+'</td>';
-}
-function renderQuality(f,effective){
- const section=$('lead-quality');
- const rows=active==='overview'?qualityRows(f):[];
- section.hidden=!rows.length;
- if(section.hidden)return false;
- const head='<div class="quality-head"><h2 id="lead-quality-title">线索质量</h2></div>';
- const total=qualitySum(rows), showEffective=total.effective===effective;
- const effectiveRate=rate(total.effective,total.total);
- const items=[
-  ['总线索',fmt(total.total)],
-  ['微信通过',fmt(total.wechatPassed),'通过率',rate(total.wechatPassed,total.total)],
-  showEffective?['有效线索',fmt(total.effective),'有效率',effectiveRate]:['有效率',effectiveRate]
- ];
- section.innerHTML=head+'<div class="quality-cards">'+items.map(([label,value,subName,subValue])=>{
-  const description=subName?'，'+subName+' '+subValue:'';
-  const caption=subName?'<span class="kpi-stage-line"><span class="kpi-stage-metric"><span>'+subName+'</span><strong>'+subValue+'</strong></span></span>':'';
-  return '<button class="kpi quality-card" type="button" data-quality="staff" aria-label="'+label+' '+value+description+'，查看线索质量明细"><span class="kpi-top"><span class="kpi-label">'+label+'</span></span><span class="kpi-main"><strong class="value number">'+value+'</strong></span><span class="kpi-bottom">'+caption+'<span class="kpi-arrow">'+icon('diagonal')+'</span></span></button>';
- }).join('')+'</div>';
- return showEffective;
 }
 function openQuality(tab,f=selection()){
  const rows=qualityRows(f), key=tab==='staff'?'staff':tab==='channel'?'org':'date';
@@ -828,13 +798,12 @@ function render(){
  renderTimeFilters(f);
  $('period-label').textContent=scopeText(f);
  $('range-note').textContent=days+' 个自然日 · 有效日均 '+fmt(s.val/days)+' 条';
- const hasQuality=renderQuality(f,s.val);
  const annual=$('annual-quality');
  annual.hidden=active!=='year';
  annual.innerHTML=annual.hidden?'':annualQuality(f);
  const kpis=$('kpis');
- kpis.hidden=assetPage||['staff','channel','year','profit'].includes(active);
- if(!kpis.hidden)renderKpis(rows,days,hasQuality,f);
+ kpis.hidden=active!=='overview';
+ if(!kpis.hidden)renderKpis(rows,f);
  document.querySelectorAll('[data-period]').forEach(b=>{
   const ld=latest(),begin=b.dataset.period==='day'?ld:b.dataset.period==='year'?ld.slice(0,4)+'-01-01':ld.slice(0,7)+'-01';
   b.classList.toggle('active',f.end===ld&&f.start===begin);
@@ -871,7 +840,7 @@ function handleQualityClick(event){
  const button=event.target.closest('[data-quality]');
  if(button)openQuality(button.dataset.quality);
 }
-$('lead-quality').addEventListener('click',handleQualityClick);
+$('kpis').addEventListener('click',handleQualityClick);
 $('view').addEventListener('click',handleQualityClick);
 $('kpis').addEventListener('click',e=>{const b=e.target.closest('[data-detail]');if(b)openMetric(b.dataset.detail)});
 $('view').addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-chart-date],[data-select-staff],[data-select-org]');if(!b)return;if(b.dataset.go)navigate(b.dataset.go);else if(b.dataset.chartDate)openMetric(trendMetric,b.dataset.chartDate);else if(b.dataset.selectStaff)openEntity('staff',b.dataset.selectStaff);else if(b.dataset.selectOrg)openEntity('channel',b.dataset.selectOrg)});
@@ -902,7 +871,8 @@ function scopedRows(f){return validRows().filter(r=>r.date>=f.start&&r.date<=f.e
 function nameButton(name,type){return'<button type="button" class="entity-link" data-entity-type="'+type+'" data-entity="'+esc(name)+'" aria-label="查看'+esc(name)+'的完整漏斗">'+esc(name)+'<span aria-hidden="true"> ↗</span></button>'}
 function scrollTable(content,label){return'<p class="scroll-hint">完整列均已保留 · 可左右滑动表格，首列固定</p><div class="analysis-scroll" role="region" tabindex="0" aria-label="'+esc(label)+'">'+content+'</div>'}
 function funnelTable(rows,key,names,{interactive=true,focus=metric,totalsFirst=false}={}){
- const items=analysisGroups(rows,key,names).sort((a,b)=>key==='date'?a.name.localeCompare(b.name):b[focus]-a[focus]),total=analysisSum(rows),type=key==='staff'?'staff':'channel';
+ const metricValue=focus==='cv'?row=>row.val?row.arr/row.val:0:row=>row[focus];
+ const items=analysisGroups(rows,key,names).sort((a,b)=>key==='date'?a.name.localeCompare(b.name):metricValue(b)-metricValue(a)),total=analysisSum(rows),type=key==='staff'?'staff':'channel';
  function cells(r){return '<td class="primary-cell">'+fmt(r.val)+'</td><td class="local-cell">'+amount(r,'push_local')+'</td><td class="local-cell">'+amount(r,'book_local')+'</td><td class="local-cell ratio-cell">'+periodRatio(r,'book_local','push_local')+'</td><td class="local-cell">'+amount(r,'arr_local')+'</td><td class="local-cell ratio-cell">'+periodRatio(r,'arr_local','book_local')+'</td><td class="local-cell ratio-cell">'+periodRatio(r,'arr_local','push_local')+'</td><td class="push-cell">'+fmt(r.push)+'</td><td class="push-cell">'+amount(r,'book_push')+'</td><td class="push-cell ratio-cell">'+periodRatio(r,'book_push','push')+'</td><td class="push-cell">'+amount(r,'arr_push')+'</td><td class="push-cell ratio-cell">'+periodRatio(r,'arr_push','book_push')+'</td><td class="push-cell ratio-cell">'+periodRatio(r,'arr_push','push')+'</td><td>'+amount(r,'push_none')+'</td><td class="primary-cell">'+fmt(r.arr)+'</td><td class="ratio-cell">'+rate(r.arr,r.val)+'</td>'}
  const totalRow='<tr><th scope="row">'+(totalsFirst?'当前筛选合计':'合计')+'</th>'+cells(total)+'</tr>';
  const totals=totalsFirst?'<tbody class="funnel-totals">'+totalRow+'</tbody>':'';
@@ -980,9 +950,11 @@ function renderAnalysisDialog(){
  const f=c.mode==='entity'?entityFilter(c):c.f,rows=scopedRows(f),s=analysisSum(rows);
  let title,body;
  if(c.mode==='metric'){
-  const local=LOCAL_LABELS[c.key], label=local||LABELS[c.key];
+  const isConversion=c.key==='cv';
+  const local=LOCAL_LABELS[c.key], label=isConversion?'转化率':local||LABELS[c.key];
+  const value=isConversion?rate(s.arr,s.val):amount(s,c.key);
   title=label+' · 完整明细';
-  let summary='当前筛选'+label+'合计';
+  let summary=isConversion?'总转化＝总到诊 ÷ 有效线索':'当前筛选'+label+'合计';
   if(local){
    const total=c.key==='push_local'?(known(s,'push_local')?fmt(s.push_local+s.push):'—'):fmt(s[c.key.replace('_local','')]);
    summary='当前筛选'+label+' · '+label.slice(2)+'合计 '+total;
@@ -994,7 +966,7 @@ function renderAnalysisDialog(){
    const gap=Math.round((Number(s.book||0)-Number(s.book_local||0)-Number(s.book_push||0))*100)/100;
    if(gap>0)bookingNote='<p class="booking-gap-note">差额 '+fmt(gap)+' 次：无效线索产生的预约，无转潜链</p>';
   }
-  body=analysisTabs([['channel','各渠道'],['staff','各客服'],['day','按日']],c.tab,'data-analysis-tab')+'<div class="detail-summary"><b class="number">'+amount(s,c.key)+'</b><span>'+summary+'</span></div>'+bookingNote+funnelTable(rows,key,names,{interactive:key!=='date',focus:c.key});
+  body=analysisTabs([['channel','各渠道'],['staff','各客服'],['day','按日']],c.tab,'data-analysis-tab')+'<div class="detail-summary"><b class="number">'+value+'</b><span>'+summary+'</span></div>'+bookingNote+funnelTable(rows,key,names,{interactive:key!=='date',focus:c.key});
  }else{
   title=c.name+' · 完整漏斗';
   const key=c.type==='staff'?'org':'staff',names=key==='staff'?(f.staff?[f.staff]:STAFF):(f.org?[f.org]:ORGS);
