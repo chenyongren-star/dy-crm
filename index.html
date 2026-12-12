@@ -630,7 +630,7 @@ function yearPage(f,base){
   return '<div class="year-item" role="listitem" aria-label="'+month+' '+label+'"><b>'+label+'</b><div aria-hidden="true" class="year-bar'+(value===null?' year-bar-empty':'')+'" style="height:'+height+'px"></div><span>'+month+'</span></div>';
  }).join('')+'</div>':'';
  const chart= '<section class="panel annual-trend">'+panelHead('', '月度趋势', f.cutoff?year+' 年 · 数据截至 '+f.cutoff:'所选年份暂无数据',picker)+bars+'</section>';
- const transferKnown=row=>row.name>='2026-10';
+ const transferKnown=row=>row.name>='2026-10'||(Number(row.val)>0&&row.push_local!=null&&row.push_none!=null&&Math.abs(Number(row.val)-Number(row.push_local||0)-Number(row.push||0)-Number(row.push_none||0))<1e-9);
  const display=(key,available)=>(row,total)=>(total?items.length>0&&items.every(available):available(row))?fmt(row[key]):'—';
  const conversion=(n,d)=>(row,total)=>(total?items.length>0&&items.every(r=>transferKnown(r)&&r.arriveSplit):transferKnown(row)&&row.arriveSplit)?rate(row[n],row[d]):'—';
  const cols=[
