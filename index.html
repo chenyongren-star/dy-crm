@@ -321,6 +321,8 @@
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STAFF=['陈敏','张语欣','齐雪莹','李林','张晨诺','朱娅'];
+// 离职人员：自该月起不再参与零值提醒（名下历史到诊仍照常统计与显示）
+const STAFF_LEFT={'张晨诺':'2026-03','朱娅':'2026-03'};
 const ORGS=['天雄星','天立星','福州博润','天机星','江宁Ai牛-黄v团队','天损星','成都研发部李俊钰','电击流量号公司','博明','天富星','津彩云','东展','南京抖医','天暗星','南京博松运营','博松研发部','南京博成','哈尔滨','博松认证号','济南亿数','济南一启流量号','解决问题','神兽白泽','集团品牌策划中心'];
 const FIELDS=['val','push','push_local','push_none','book','book_local','book_push','arr','arr_local','arr_push','due','due_arr','due_local','due_push','due_arr_local','due_arr_push'];
 const LABELS={val:'有效线索',push:'推出转潜',book:'预约',arr:'到诊'};
@@ -569,9 +571,9 @@ function watch(f){
  const days=[...new Set(rows.filter(r=>r.date<=ld&&['val','push','book','arr'].some(k=>r[k])).map(r=>r.date))].sort().reverse().slice(0,3);
  if(days.length!==3)return '';
  STAFF.forEach(staff=>{
+  if(STAFF_LEFT[staff]&&ld.slice(0,7)>=STAFF_LEFT[staff])return;
   const own=rows.filter(r=>r.staff===staff),month=sum(own.filter(r=>r.date.startsWith(ld.slice(0,7))));
-  if(!(month.val>0))return;
-  if(days.every(date=>sum(own.filter(r=>r.date===date)).val===0))notes.push(staff+'连续3个数据日有效为0');
+  if(month.val>0&&days.every(date=>sum(own.filter(r=>r.date===date)).val===0))notes.push(staff+'连续3个数据日有效为0');
   if(month.arr>0&&days.every(date=>sum(own.filter(r=>r.date===date)).arr===0))notes.push(staff+'连续3个数据日到诊为0');
  });
  if(!notes.length)return '';
