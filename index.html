@@ -570,7 +570,8 @@ function watch(f){
  if(days.length!==3)return '';
  STAFF.forEach(staff=>{
   const own=rows.filter(r=>r.staff===staff),month=sum(own.filter(r=>r.date.startsWith(ld.slice(0,7))));
-  if(month.val>0&&days.every(date=>sum(own.filter(r=>r.date===date)).val===0))notes.push(staff+'连续3个数据日有效为0');
+  if(!(month.val>0))return;
+  if(days.every(date=>sum(own.filter(r=>r.date===date)).val===0))notes.push(staff+'连续3个数据日有效为0');
   if(month.arr>0&&days.every(date=>sum(own.filter(r=>r.date===date)).arr===0))notes.push(staff+'连续3个数据日到诊为0');
  });
  if(!notes.length)return '';
