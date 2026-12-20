@@ -572,13 +572,12 @@ function cohort(s){
 function watch(f){
  if(f.staff||f.org||f.end!==latest())return '';
  const ld=latest(), rows=validRows(), notes=[];
- const days=[...new Set(rows.filter(r=>r.date<=ld&&['val','push','book','arr'].some(k=>r[k])).map(r=>r.date))].sort().reverse().slice(0,3);
- if(days.length!==3)return '';
+ const streak=(own,k)=>{let n=0;for(let i=0;i<62;i++){if(sum(own.filter(r=>r.date===shift(ld,-i)))[k]>0)break;n++}return n};
  STAFF.forEach(staff=>{
   if(STAFF_LEFT[staff]&&ld.slice(0,7)>=STAFF_LEFT[staff])return;
   const own=rows.filter(r=>r.staff===staff),month=sum(own.filter(r=>r.date.startsWith(ld.slice(0,7))));
-  if(month.val>0&&days.every(date=>sum(own.filter(r=>r.date===date)).val===0))notes.push(staff+'连续3个数据日有效为0');
-  if(month.arr>0&&days.every(date=>sum(own.filter(r=>r.date===date)).arr===0))notes.push(staff+'连续3个数据日到诊为0');
+  if(month.val>0){const n=streak(own,'val');if(n>=3)notes.push(staff+'连续'+n+'个自然日有效为0')}
+  if(month.arr>0){const n=streak(own,'arr');if(n>=3)notes.push(staff+'连续'+n+'个自然日到诊为0')}
  });
  if(!notes.length)return '';
  return '<aside class="overview-watch" aria-label="经营提醒"><span class="overview-watch-icon">'+icon('warning')+'</span><ul>'+notes.map(note=>'<li>'+esc(note)+'</li>').join('')+'</ul></aside>';
