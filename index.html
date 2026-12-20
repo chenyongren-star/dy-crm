@@ -309,6 +309,7 @@
       </form>
       <div class="selection-line"><span id="period-label"></span><button id="reset-filters" class="text-button" type="button">重置筛选</button></div>
       <div id="annual-quality" hidden></div>
+      <div id="watch-slot"></div>
       <section id="kpis" class="kpis" aria-label="核心经营指标"></section>
       <div id="view" class="view" aria-live="polite"></div>
       <footer class="page-footer"><span id="range-note"></span><span>有效按创建日 · 预约按预约日 · 到诊按到院日</span></footer>
@@ -811,14 +812,15 @@ function render(){
  const kpis=$('kpis');
  kpis.hidden=active!=='overview';
  if(!kpis.hidden)renderKpis(rows,f);
+ $('watch-slot').innerHTML=active==='overview'?watch(f):'';
  document.querySelectorAll('[data-period]').forEach(b=>{
   const ld=latest(),begin=b.dataset.period==='day'?ld:b.dataset.period==='year'?ld.slice(0,4)+'-01-01':ld.slice(0,7)+'-01';
   b.classList.toggle('active',f.end===ld&&f.start===begin);
  });
  let html='';
  if(active==='overview'){
-  const watching=watch(f),fulfillment=cohort(analysisSum(rows));
-  html='<div class="dashboard-top">'+trend(rows,f)+goalPanel(f)+'</div>'+fulfillment+watching+'<div class="rank-grid">'+staffRanks(rows,f)+channelRanks(rows,f)+'</div>';
+  const fulfillment=cohort(analysisSum(rows));
+  html='<div class="dashboard-top">'+trend(rows,f)+goalPanel(f)+'</div>'+fulfillment+'<div class="rank-grid">'+staffRanks(rows,f)+channelRanks(rows,f)+'</div>';
  }else if(active==='staff'||active==='channel')html=performancePage(rows,f,active==='staff');
  else if(active==='year')html=yearPage(f,rows);
  else if(active==='profit')html=profitPage(s,f);
